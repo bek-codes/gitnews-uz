@@ -53,6 +53,15 @@ export function TailwindLogo(props: BrandIconProps) {
   );
 }
 
+/** TypeScript — yumaloq kvadrat ichidagi "TS". */
+export function TypeScriptLogo(props: BrandIconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
+      <path d="M3 3h18v18H3V3Zm3.6 9.9H9.9v6.6h2.1v-6.6h3.3v-1.8H6.6v1.8Zm6.9-.1c.5 0 .9.1 1.3.3.4.2.7.5.9.9l-1.3.9c-.2-.4-.5-.7-.9-.7-.4 0-.6.2-.6.5 0 .4.3.5 1 .8.9.3 1.5.8 1.6 1.7.1.8-.2 1.4-.7 1.8-.4.3-1 .5-1.7.5-1 0-1.8-.4-2.2-1.2l1.3-.8c.2.4.5.6.9.6.4 0 .6-.2.6-.5 0-.4-.3-.5-1-.8-.8-.3-1.4-.7-1.5-1.6-.1-.7.2-1.3.7-1.7.4-.3.9-.4 1.5-.4Z" />
+    </svg>
+  );
+}
+
 export const BRAND_LOGOS = [
   { name: "Google Gemini", Icon: GeminiLogo },
   { name: "GitHub", Icon: GithubIcon },
@@ -60,4 +69,5 @@ export const BRAND_LOGOS = [
   { name: "Vercel", Icon: VercelLogo },
   { name: "Next.js", Icon: NextLogo },
   { name: "Tailwind CSS", Icon: TailwindLogo },
+  { name: "TypeScript", Icon: TypeScriptLogo },
 ] as const;

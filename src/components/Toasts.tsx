@@ -45,8 +45,8 @@ export function Toast({ message, toastKey }: ToastProps) {
         aria-live="polite"
         className="toast-enter pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-slate-900/95 py-2.5 pr-4 pl-3 text-[12.5px] font-semibold text-white shadow-2xl shadow-black/40 backdrop-blur dark:border-white/15 dark:bg-slate-800/95"
       >
-        <span className="inline-flex size-5 items-center justify-center rounded-full bg-emerald-500/20">
-          <CheckIcon className="size-3 text-emerald-400" />
+        <span className="inline-flex size-5 items-center justify-center rounded-full bg-white/15">
+          <CheckIcon className="size-3 text-white" />
         </span>
         {message}
       </div>

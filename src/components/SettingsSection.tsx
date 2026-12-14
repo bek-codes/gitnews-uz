@@ -55,7 +55,7 @@ export function SettingsSection({ onToast, onGoToFeed }: SettingsSectionProps) {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <div className="mb-5">
-        <p className="text-[10px] font-bold tracking-[0.22em] text-emerald-600 uppercase dark:text-emerald-400">
+        <p className="text-[10px] font-bold tracking-[0.22em] text-muted uppercase">
           Shaxsiy sozlamalar
         </p>
         <h1 className="mt-1.5 text-2xl font-black tracking-tight text-ink sm:text-3xl">
@@ -71,7 +71,7 @@ export function SettingsSection({ onToast, onGoToFeed }: SettingsSectionProps) {
         <section className="rounded-2xl border border-line bg-surface p-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="text-sm font-extrabold tracking-tight text-ink">
+              <h2 className="text-sm font-semibold tracking-tight text-ink">
                 Ko&apos;rinish
               </h2>
               <p className="mt-1 max-w-md text-xs leading-relaxed text-muted">
@@ -91,7 +91,7 @@ export function SettingsSection({ onToast, onGoToFeed }: SettingsSectionProps) {
         <section className="rounded-2xl border border-line bg-surface p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-sm font-extrabold tracking-tight text-ink">
+              <h2 className="text-sm font-semibold tracking-tight text-ink">
                 Kunlik mutolaa maqsadi
               </h2>
               <p className="mt-1 max-w-md text-xs leading-relaxed text-muted">
@@ -114,16 +114,16 @@ export function SettingsSection({ onToast, onGoToFeed }: SettingsSectionProps) {
                   type="button"
                   onClick={() => handleTargetChange(target)}
                   aria-pressed={isActive}
-                  className={`group flex flex-col items-center gap-1 rounded-xl border px-3 py-3 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ${
+                  className={`group flex flex-col items-center gap-1 rounded-xl border px-3 py-3 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60 ${
                     isActive
-                      ? "border-emerald-400/50 bg-emerald-500/10 text-ink"
-                      : "border-line bg-surface-2/50 text-muted hover:border-emerald-400/30 hover:text-ink"
+                      ? "border-white/25 bg-surface-2 text-ink"
+                      : "border-line bg-surface-2/50 text-muted hover:border-white/20 hover:text-ink"
                   }`}
                 >
                   <span
                     className={`text-lg font-black ${
                       isActive
-                        ? "text-emerald-600 dark:text-emerald-400"
+                        ? "text-ink"
                         : "text-ink"
                     }`}
                   >
@@ -131,7 +131,7 @@ export function SettingsSection({ onToast, onGoToFeed }: SettingsSectionProps) {
                   </span>
                   <span className="text-[10px] font-semibold">ta loyiha</span>
                   {isActive && (
-                    <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
+                    <span className="inline-flex items-center gap-1 text-[9px] font-bold text-ink">
                       <CheckIcon className="size-2.5" />
                       Tanlangan
                     </span>
@@ -150,8 +150,8 @@ export function SettingsSection({ onToast, onGoToFeed }: SettingsSectionProps) {
 
         <section className="rounded-2xl border border-line bg-surface p-5">
           <div className="flex items-center gap-2">
-            <ShieldIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
-            <h2 className="text-sm font-extrabold tracking-tight text-ink">
+            <ShieldIcon className="size-4 text-ink" />
+            <h2 className="text-sm font-semibold tracking-tight text-ink">
               Ma&apos;lumotlar va maxfiylik
             </h2>
           </div>
@@ -198,7 +198,7 @@ export function SettingsSection({ onToast, onGoToFeed }: SettingsSectionProps) {
 
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface-2/40 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-sm font-extrabold tracking-tight text-ink">
+            <h2 className="text-sm font-semibold tracking-tight text-ink">
               Lentaga qaytish
             </h2>
             <p className="mt-1 text-xs text-muted">
@@ -208,7 +208,7 @@ export function SettingsSection({ onToast, onGoToFeed }: SettingsSectionProps) {
           <button
             type="button"
             onClick={onGoToFeed}
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 px-4 text-[12px] font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:from-emerald-400 hover:to-teal-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-ink px-4 text-[12px] font-semibold text-app transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
           >
             <HomeIcon className="size-3.5" />
             Lentani ochish

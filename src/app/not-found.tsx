@@ -10,7 +10,7 @@ export default function NotFound() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-5 px-4 text-center">
       <LogoMark className="size-14" />
-      <p className="text-[11px] font-extrabold tracking-[0.2em] text-emerald-700 uppercase dark:text-emerald-400">
+      <p className="text-[11px] font-semibold tracking-[0.2em] text-muted uppercase">
         404 xatolik
       </p>
       <div>
@@ -24,7 +24,7 @@ export default function NotFound() {
       </div>
       <Link
         href="/"
-        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 px-5 py-2.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:from-emerald-400 hover:to-teal-300"
+        className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-5 py-2.5 text-sm font-semibold text-app transition hover:opacity-90"
       >
         Bosh sahifaga qaytish
         <span aria-hidden="true">→</span>

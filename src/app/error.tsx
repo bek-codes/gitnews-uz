@@ -17,7 +17,7 @@ export default function ErrorPage({
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-5 px-4 text-center">
       <LogoMark className="size-14" />
-      <p className="text-[11px] font-extrabold tracking-[0.2em] text-emerald-700 uppercase dark:text-emerald-400">
+      <p className="text-[11px] font-semibold tracking-[0.2em] text-muted uppercase">
         Xatolik
       </p>
       <div>
@@ -32,7 +32,7 @@ export default function ErrorPage({
       <button
         type="button"
         onClick={reset}
-        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 px-5 py-2.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:from-emerald-400 hover:to-teal-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
+        className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-5 py-2.5 text-sm font-semibold text-app transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
       >
         Qayta urinish
       </button>

@@ -41,8 +41,8 @@ export function RemoteImage({
       )}
 
       {status === "error" ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-emerald-500/20 via-surface-2 to-sky-500/10">
-          <CodeIcon className="size-7 text-emerald-500/60" />
+        <div className="absolute inset-0 flex items-center justify-center bg-surface-2">
+          <CodeIcon className="size-7 text-muted/50" />
         </div>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
@@ -80,7 +80,7 @@ export function RepoAvatar({ src, alt, className = "" }: RepoAvatarProps) {
     return (
       <span
         aria-label={alt}
-        className={`inline-flex shrink-0 items-center justify-center rounded-full border border-line bg-surface-3 text-muted ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full border border-white/10 bg-surface-3 text-muted ${className}`}
       >
         <GithubIcon className="size-[58%]" />
       </span>
@@ -96,7 +96,7 @@ export function RepoAvatar({ src, alt, className = "" }: RepoAvatarProps) {
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className={`shrink-0 rounded-full border border-line bg-surface-3 object-cover ${className}`}
+      className={`shrink-0 rounded-full border border-white/10 bg-surface-3 object-cover ${className}`}
     />
   );
 }

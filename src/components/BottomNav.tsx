@@ -29,7 +29,7 @@ export function BottomNav({
   return (
     <nav
       aria-label="Mobil navigatsiya"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_35px_rgba(2,6,23,0.14)] backdrop-blur-xl lg:hidden dark:shadow-black/50"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-5">
         {ITEMS.map(({ id, label, Icon }) => {
@@ -41,16 +41,14 @@ export function BottomNav({
               type="button"
               onClick={() => onTabChange(id)}
               aria-current={isActive ? "page" : undefined}
-              className={`relative flex flex-col items-center gap-1 py-2 text-[10px] font-semibold transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-500 ${
-                isActive
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-muted hover:text-ink"
+              className={`relative flex flex-col items-center gap-1 py-2 text-[10px] font-medium transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white/60 ${
+                isActive ? "text-ink" : "text-muted hover:text-ink"
               }`}
             >
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 h-0.5 w-7 rounded-full bg-emerald-400"
+                  className="absolute top-0 h-0.5 w-7 rounded-full bg-ink"
                 />
               )}
               <span className="relative">
@@ -60,7 +58,7 @@ export function BottomNav({
                   <Icon className="size-[21px]" />
                 )}
                 {id === "saqlanganlar" && savedCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 inline-flex min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[8px] leading-4 font-black text-slate-950">
+                  <span className="absolute -top-1.5 -right-2.5 inline-flex min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[8px] leading-4 font-bold text-white">
                     {savedCount > 9 ? "9+" : savedCount}
                   </span>
                 )}

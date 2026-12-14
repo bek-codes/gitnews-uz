@@ -15,8 +15,8 @@ import { AboutSection } from "./AboutSection";
 import { BottomNav } from "./BottomNav";
 import { Confetti } from "./Confetti";
 import { HeroCard } from "./HeroCard";
+import { pickSimilarRepos, ReaderModal } from "./ReaderModal";
 import { RepoCard } from "./RepoCard";
-import { RightRail } from "./RightRail";
 import { SettingsSection } from "./SettingsSection";
 import { Sidebar } from "./Sidebar";
 import { DemoNotice, Toast } from "./Toasts";
@@ -82,6 +82,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
   const [showDemoNotice, setShowDemoNotice] = useState(isDemo);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [readerRepo, setReaderRepo] = useState<Repo | null>(null);
   const [celebration, setCelebration] = useState(0);
   const toastTimer = useRef<number | null>(null);
 
@@ -193,6 +194,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
     setActiveTag(null);
     setQuery("");
     setSidebarOpen(false);
+    setReaderRepo(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
@@ -235,6 +237,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
     setActiveTab((current) =>
       FEED_TABS.includes(current) ? current : "lenta",
     );
+    setReaderRepo(null);
   }, []);
 
   const handleToggleSave = useCallback(
@@ -308,6 +311,12 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
     [showToast],
   );
 
+  const handleOpenReader = useCallback((repo: Repo) => {
+    setReaderRepo(repo);
+  }, []);
+
+  const handleCloseReader = useCallback(() => setReaderRepo(null), []);
+
   const handleDismissDemoNotice = useCallback(() => {
     setShowDemoNotice(false);
   }, []);
@@ -327,6 +336,11 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
 
   const intro = getFeedIntro(activeTab, initialRepos.length, latestDate);
 
+  const similarRepos = useMemo(
+    () => (readerRepo ? pickSimilarRepos(readerRepo, initialRepos) : []),
+    [readerRepo, initialRepos],
+  );
+
   return (
     <div className="min-h-dvh">
       <Sidebar
@@ -337,7 +351,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
         onTabChange={handleTabChange}
       />
 
-      <div className="lg:pl-[248px]">
+      <div className="lg:pl-16">
         <TopBar
           query={query}
           onQueryChange={handleQueryChange}
@@ -345,7 +359,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
           onGoHome={() => handleTabChange("lenta")}
         />
 
-        <div className="mx-auto w-full max-w-[1180px] px-3 sm:px-5 lg:px-7">
+        <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-5 lg:px-7">
           {isFeedTab && (
             <TopicTabs
               activeTopic={activeTopic}
@@ -353,8 +367,8 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
             />
           )}
 
-          <div className="flex gap-7 pt-5 pb-28 lg:pb-14">
-            <main className="mx-auto min-w-0 w-full max-w-[760px] flex-1 xl:mx-0">
+          <div className="pt-5 pb-28 lg:pb-14">
+            <main className="mx-auto min-w-0 w-full max-w-[1360px]">
               {showDemoNotice && isFeedTab && (
                 <DemoNotice onDismiss={handleDismissDemoNotice} />
               )}
@@ -370,18 +384,18 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
                 <>
                   <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[9px] font-black tracking-[0.22em] text-emerald-600 uppercase dark:text-emerald-400">
+                      <p className="text-[9px] font-semibold tracking-[0.22em] text-muted uppercase">
                         {intro.eyebrow}
                       </p>
-                      <h1 className="mt-1 text-xl font-black tracking-tight text-ink sm:text-2xl">
+                      <h1 className="mt-1 text-xl font-semibold tracking-[-0.015em] text-ink sm:text-2xl">
                         {intro.title}
                       </h1>
                       <p className="mt-1 text-[11.5px] leading-relaxed text-muted sm:text-xs">
                         {intro.subtitle}
                       </p>
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[10px] font-bold text-muted">
-                      <SparklesIcon className="size-3 text-emerald-500" />
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-surface px-3 py-1.5 text-[10px] font-medium text-muted">
+                      <SparklesIcon className="size-3" />
                       {displayedRepos.length} ta natija
                     </span>
                   </header>
@@ -389,13 +403,13 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
                   {activeTag && (
                     <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px]">
                       <span className="font-medium text-muted">Teg:</span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-2.5 py-1 font-bold text-emerald-700 dark:text-emerald-300">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-surface-3/70 px-2.5 py-1 font-medium text-ink dark:bg-[#272B34]">
                         #{activeTag}
                         <button
                           type="button"
                           onClick={() => setActiveTag(null)}
                           aria-label="Teg filtrini olib tashlash"
-                          className="inline-flex size-4 items-center justify-center rounded-full transition hover:bg-emerald-500/20"
+                          className="inline-flex size-4 items-center justify-center rounded-full transition hover:bg-white/10"
                         >
                           <XIcon className="size-3" />
                         </button>
@@ -411,10 +425,10 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
                   )}
 
                   {topicFallback && (
-                    <div className="mb-3 flex items-start gap-2.5 rounded-xl border border-sky-400/30 bg-sky-500/[0.07] px-3.5 py-2.5 text-[11.5px] leading-relaxed text-sky-800 dark:text-sky-200">
-                      <InfoIcon className="mt-0.5 size-3.5 shrink-0 text-sky-500" />
+                    <div className="mb-3 flex items-start gap-2.5 rounded-xl border border-white/[0.08] bg-surface-2/60 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-muted">
+                      <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
                       <p>
-                        <span className="font-bold">
+                        <span className="font-semibold text-ink">
                           {findTopicLabel(activeTopic)}
                         </span>{" "}
                         mavzusida bugun mos loyiha yo&apos;q. Sizga eng so&apos;nggi
@@ -433,7 +447,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
                       }}
                     />
                   ) : (
-                    <div>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5 xl:grid-cols-3">
                       {heroRepo && (
                         <HeroCard
                           repo={heroRepo}
@@ -445,44 +459,37 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
                           onShare={handleShare}
                           onTagClick={handleTagClick}
                           onOpenRepo={handleOpenRepo}
+                          onOpenReader={handleOpenReader}
                           onComments={handleComments}
                         />
                       )}
 
-                      <div className="mt-3.5 space-y-3.5">
-                        {listRepos.map((repo, index) => {
-                          const overallIndex = index + (heroRepo ? 1 : 0);
-                          return (
-                            <RepoCard
-                              key={repo.id}
-                              repo={repo}
-                              index={overallIndex}
-                              highlight={overallIndex < 3 ? "must-read" : null}
-                              isSaved={savedIds.has(repo.id)}
-                              isUpvoted={upvotedIds.has(repo.id)}
-                              activeTag={activeTag}
-                              onToggleSave={handleToggleSave}
-                              onToggleUpvote={handleToggleUpvote}
-                              onShare={handleShare}
-                              onTagClick={handleTagClick}
-                              onOpenRepo={handleOpenRepo}
-                              onComments={handleComments}
-                            />
-                          );
-                        })}
-                      </div>
+                      {listRepos.map((repo, index) => {
+                        const overallIndex = index + (heroRepo ? 1 : 0);
+                        return (
+                          <RepoCard
+                            key={repo.id}
+                            repo={repo}
+                            index={overallIndex}
+                            highlight={overallIndex < 3 ? "must-read" : null}
+                            isSaved={savedIds.has(repo.id)}
+                            isUpvoted={upvotedIds.has(repo.id)}
+                            activeTag={activeTag}
+                            onToggleSave={handleToggleSave}
+                            onToggleUpvote={handleToggleUpvote}
+                            onShare={handleShare}
+                            onTagClick={handleTagClick}
+                            onOpenRepo={handleOpenRepo}
+                            onOpenReader={handleOpenReader}
+                            onComments={handleComments}
+                          />
+                        );
+                      })}
                     </div>
                   )}
                 </>
               )}
             </main>
-
-            {isFeedTab && (
-              <RightRail
-                repos={initialRepos}
-                onOpenRepo={handleOpenRepo}
-              />
-            )}
           </div>
         </div>
 
@@ -494,6 +501,24 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
           onTabChange={handleTabChange}
         />
       </div>
+
+      {readerRepo && (
+        <ReaderModal
+          repo={readerRepo}
+          similar={similarRepos}
+          isSaved={savedIds.has(readerRepo.id)}
+          isUpvoted={upvotedIds.has(readerRepo.id)}
+          activeTag={activeTag}
+          onClose={handleCloseReader}
+          onToggleSave={handleToggleSave}
+          onToggleUpvote={handleToggleUpvote}
+          onShare={handleShare}
+          onTagClick={handleTagClick}
+          onOpenRepo={handleOpenRepo}
+          onComments={handleComments}
+          onOpenSimilar={handleOpenReader}
+        />
+      )}
 
       {toast && <Toast message={toast.message} toastKey={toast.id} />}
       {celebration > 0 && (
@@ -571,18 +596,18 @@ function EmptyState({ kind, onReset, onGoToFeed }: EmptyStateProps) {
   const Icon = config.Icon;
 
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-line bg-surface/50 px-6 py-14 text-center">
-      <span className="inline-flex size-14 items-center justify-center rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.07] text-emerald-600 dark:text-emerald-400">
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-white/[0.1] bg-surface/60 px-6 py-14 text-center">
+      <span className="inline-flex size-14 items-center justify-center rounded-2xl border border-white/[0.08] bg-surface-2 text-muted">
         <Icon className="size-6" />
       </span>
-      <h3 className="mt-4 text-sm font-extrabold text-ink">{config.title}</h3>
+      <h3 className="mt-4 text-sm font-semibold text-ink">{config.title}</h3>
       <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-muted">
         {config.text}
       </p>
       <button
         type="button"
         onClick={config.onAction}
-        className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-4 py-2 text-xs font-bold text-ink shadow-sm transition hover:border-emerald-400/40 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:hover:text-emerald-400"
+        className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-app transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
       >
         {config.action}
       </button>

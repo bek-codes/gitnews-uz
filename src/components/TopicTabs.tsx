@@ -19,12 +19,12 @@ export function TopicTabs({ activeTopic, onChange }: TopicTabsProps) {
   const extrasVisible = showAll || activeIsExtra;
 
   return (
-    <div className="relative z-20 border-b border-line/70 bg-app/90 py-2.5 backdrop-blur-xl lg:sticky lg:top-[60px]">
+    <div className="relative z-20 border-b border-white/[0.07] bg-app py-2.5 lg:sticky lg:top-[56px]">
       <nav
         aria-label="Mavzular bo'yicha filtr"
         className="no-scrollbar flex items-center gap-1.5 overflow-x-auto"
       >
-        <span className="mr-1 hidden shrink-0 items-center gap-1.5 pr-1 text-[9px] font-bold tracking-[0.18em] text-muted uppercase xl:inline-flex">
+        <span className="mr-1 hidden shrink-0 items-center gap-1.5 pr-1 text-[9px] font-semibold tracking-[0.18em] text-muted uppercase xl:inline-flex">
           <SlidersIcon className="size-3.5" />
           Mavzular
         </span>
@@ -54,7 +54,7 @@ export function TopicTabs({ activeTopic, onChange }: TopicTabsProps) {
           aria-expanded={extrasVisible}
           aria-label={extrasVisible ? "Qo'shimcha mavzularni yopish" : "Yana mavzular"}
           title={extrasVisible ? "Mavzularni yopish" : "Yana mavzular"}
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-line text-muted transition hover:border-emerald-400/40 hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-white/[0.12] text-muted transition hover:border-white/25 hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
         >
           <PlusIcon
             className={`size-3.5 transition-transform duration-300 ${
@@ -81,9 +81,9 @@ function TopicButton({
       type="button"
       onClick={onClick}
       aria-pressed={isActive}
-      className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-semibold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ${
+      className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60 ${
         isActive
-          ? "bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/20"
+          ? "bg-ink text-app"
           : "border border-transparent text-muted hover:bg-surface-2 hover:text-ink"
       }`}
     >

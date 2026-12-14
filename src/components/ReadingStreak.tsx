@@ -65,12 +65,12 @@ export function ProgressRing({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - ratio)}
-          className={complete ? "stroke-amber-400" : "stroke-emerald-400"}
+          className={complete ? "stroke-amber-400" : "stroke-muted"}
           style={{ transition: "stroke-dashoffset 600ms cubic-bezier(.22,1,.36,1)" }}
         />
       </svg>
       {!hideLabel && (
-        <span className="absolute inset-0 flex items-center justify-center text-[9px] font-black tracking-tight text-ink">
+        <span className="absolute inset-0 flex items-center justify-center text-[9px] font-semibold tracking-tight text-ink">
           {safeValue}/{safeTarget}
         </span>
       )}
@@ -88,7 +88,7 @@ export function ReadingStreakWidget() {
   return (
     <div
       title="Kunlik Mutolaa Maromi"
-      className="flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface/70 py-1 pr-2 pl-1.5 sm:gap-2 sm:pr-3"
+      className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-surface py-1 pr-2 pl-1.5 sm:gap-2 sm:pr-3"
     >
       <ProgressRing
         value={done}
@@ -98,17 +98,16 @@ export function ReadingStreakWidget() {
         className="max-md:hidden"
       />
       <div className="hidden leading-none md:block">
-        <p className="text-[8px] font-bold tracking-[0.16em] text-muted uppercase">
-          Kunlik maqsad
+        <p className="text-[8px] font-medium tracking-[0.16em] text-muted uppercase">
+          Mutolaa
         </p>
-        <p className="mt-1 text-[11px] font-bold text-ink">
-          {complete
-            ? "Bajarildi 🎉"
-            : `🎯 ${Math.min(done, state.target)}/${state.target} ta o'qildi`}
+        <p className="mt-1 text-[11px] font-semibold text-ink">
+          {Math.min(done, state.target)}/{state.target}
+          {complete ? " · bajarildi" : " ta o'qildi"}
         </p>
       </div>
-      <span className="text-[11px] font-bold text-ink md:hidden">
-        🎯 {Math.min(done, state.target)}/{state.target}
+      <span className="text-[11px] font-semibold text-ink md:hidden">
+        {Math.min(done, state.target)}/{state.target}
       </span>
     </div>
   );
@@ -125,18 +124,14 @@ export function ReadingGoalCard({ className = "" }: { className?: string }) {
 
   return (
     <section
-      className={`relative overflow-hidden rounded-2xl border border-line bg-surface p-5 ${className}`}
+      className={`relative overflow-hidden rounded-2xl border border-white/[0.08] bg-surface p-5 ${className}`}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-16 -right-10 size-36 rounded-full bg-emerald-500/10 blur-2xl"
-      />
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[9px] font-bold tracking-[0.2em] text-emerald-600 uppercase dark:text-emerald-400">
-            🎯 Kunlik maqsad
+          <p className="text-[9px] font-semibold tracking-[0.2em] text-muted uppercase">
+            Kunlik maqsad
           </p>
-          <h2 className="mt-1.5 text-sm font-extrabold tracking-tight text-ink">
+          <h2 className="mt-1.5 text-sm font-semibold tracking-tight text-ink">
             Kunlik Mutolaa Maromi
           </h2>
         </div>
@@ -165,14 +160,14 @@ export function ReadingGoalCard({ className = "" }: { className?: string }) {
               index < done
                 ? complete
                   ? "bg-amber-400"
-                  : "bg-emerald-400"
+                  : "bg-ink/70"
                 : "bg-surface-3"
             }`}
           />
         ))}
       </div>
 
-      <div className="relative mt-4 flex items-center justify-between rounded-xl border border-line bg-surface-2 px-3 py-2">
+      <div className="relative mt-4 flex items-center justify-between rounded-xl border border-white/[0.08] bg-surface-2 px-3 py-2">
         <span className="text-[11px] font-medium text-muted">Seriya</span>
         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-ink">
           <FireIcon className="size-3.5 text-orange-400" />
@@ -199,19 +194,17 @@ export function ReadingGoalMini() {
   const streak = effectiveStreak(state, today);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 via-surface-2 to-surface p-3.5">
+    <div className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-surface-2/60 p-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-bold text-ink">🎯 Kunlik mutolaa</p>
-        <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400">
+        <p className="text-[11px] font-medium text-ink">Kunlik mutolaa</p>
+        <span className="text-[10px] font-semibold text-muted">
           {done}/{state.target}
         </span>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3">
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-3">
         <div
-          className={`h-full rounded-full bg-gradient-to-r transition-all duration-700 ${
-            complete
-              ? "from-amber-400 to-orange-400"
-              : "from-emerald-400 to-teal-400"
+          className={`h-full rounded-full transition-all duration-700 ${
+            complete ? "bg-amber-400" : "bg-ink/70"
           }`}
           style={{ width: `${percent}%` }}
         />
