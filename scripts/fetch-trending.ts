@@ -19,6 +19,7 @@ import type { Database } from "../src/lib/database.types";
 loadEnvConfig(process.cwd());
 
 const TRENDING_URL = "https://github.com/trending";
+const TRENDING_WEEKLY_URL = "https://github.com/trending?since=weekly";
 const README_LIMIT = 8_000;
 const USER_AGENT = "GitHub-Yangiliklari-Bot/1.0 (+https://github.com/trending)";
 const ALLOWED_TAGS = [
@@ -92,10 +93,12 @@ function readConfig(): Config {
     );
   }
 
-  const parsedMax = Number.parseInt(process.env.MAX_REPOS ?? "6", 10);
-  const maxRepos = Number.isFinite(parsedMax)
-    ? Math.min(8, Math.max(1, parsedMax))
-    : 6;
+  const rawMax = process.env.MAX_REPOS?.trim();
+  const parsedMax = rawMax ? Number.parseInt(rawMax, 10) : Number.NaN;
+  const maxRepos =
+    Number.isFinite(parsedMax) && parsedMax > 0
+      ? Math.min(20, Math.max(1, parsedMax))
+      : 20;
 
   return {
     supabaseUrl,
@@ -133,8 +136,10 @@ function parseStarCount(raw: string): number {
   return Math.round(value);
 }
 
-async function fetchTrendingRepos(): Promise<TrendingRepo[]> {
-  const response = await fetch(TRENDING_URL, {
+async function fetchTrendingRepos(
+  url: string = TRENDING_URL,
+): Promise<TrendingRepo[]> {
+  const response = await fetch(url, {
     headers: {
       "User-Agent": USER_AGENT,
       Accept: "text/html,application/xhtml+xml",
@@ -184,6 +189,34 @@ async function fetchTrendingRepos(): Promise<TrendingRepo[]> {
   });
 
   return repos;
+}
+
+/**
+ * Kunlik trendlar kam bo'lsa (GitHub ba'zan 10–12 ta ko'rsatadi), haftalik
+ * trendlardan yangilarini qo'shib, lentani 15–20 ta loyihagacha to'ldiramiz.
+ */
+async function fetchTrendingCandidatePool(): Promise<TrendingRepo[]> {
+  const daily = await fetchTrendingRepos(TRENDING_URL);
+  if (daily.length >= 18) return daily;
+
+  console.log(
+    `Kunlik trendda faqat ${daily.length} ta loyiha bor — haftalik ro'yxat ham tekshiriladi.`,
+  );
+
+  const weekly = await fetchTrendingRepos(TRENDING_WEEKLY_URL);
+  const seen = new Set(
+    daily.map((repo) => repo.repoFullName.toLowerCase()),
+  );
+  const merged = [...daily];
+
+  for (const repo of weekly) {
+    const key = repo.repoFullName.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(repo);
+  }
+
+  return merged;
 }
 
 const LOW_SIGNAL_PATTERNS: RegExp[] = [
@@ -673,8 +706,8 @@ async function main(): Promise<void> {
     }`,
   );
 
-  const trending = await fetchTrendingRepos();
-  console.log(`Trending sahifasida ${trending.length} ta repo topildi.`);
+  const trending = await fetchTrendingCandidatePool();
+  console.log(`Trending ro'yxatida ${trending.length} ta repo topildi.`);
 
   const candidates = trending.filter(
     (repo) => !isLowSignalRepo(repo.repoFullName),

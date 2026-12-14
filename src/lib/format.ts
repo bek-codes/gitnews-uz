@@ -25,6 +25,30 @@ export function formatUzDate(value: string): string {
   return `${date.getUTCDate()}-${UZ_MONTHS[date.getUTCMonth()]}, ${date.getUTCFullYear()}`;
 }
 
+/** "2026-12-14" -> "Bugun", "Kecha" yoki "3 kun oldin". */
+export function formatRelativeUzDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return formatUzDate(value);
+
+  const date = Date.UTC(
+    Number.parseInt(match[1], 10),
+    Number.parseInt(match[2], 10) - 1,
+    Number.parseInt(match[3], 10),
+  );
+  const now = new Date();
+  const today = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  const diffDays = Math.round((today - date) / 86_400_000);
+
+  if (diffDays <= 0) return "Bugun";
+  if (diffDays === 1) return "Kecha";
+  if (diffDays < 7) return `${diffDays} kun oldin`;
+  return formatUzDate(value);
+}
+
 /** 164000 -> "164k", 1250 -> "1.3k", 980 -> "980". */
 export function formatStarCount(stars: number): string {
   if (!Number.isFinite(stars) || stars <= 0) return "0";

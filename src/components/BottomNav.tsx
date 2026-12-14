@@ -1,5 +1,11 @@
 import type { TabId } from "@/lib/types";
-import { BookmarkIcon, FeedIcon, InfoIcon } from "./icons";
+import {
+  BookmarkIcon,
+  FireIcon,
+  HomeIcon,
+  InfoIcon,
+  SettingsIcon,
+} from "./icons";
 
 interface BottomNavProps {
   activeTab: TabId;
@@ -7,10 +13,12 @@ interface BottomNavProps {
   onTabChange: (tab: TabId) => void;
 }
 
-const ITEMS: { id: TabId; label: string; Icon: typeof FeedIcon }[] = [
-  { id: "lenta", label: "Lenta", Icon: FeedIcon },
-  { id: "saqlanganlar", label: "Saqlanganlar", Icon: BookmarkIcon },
+const ITEMS: { id: TabId; label: string; Icon: typeof HomeIcon }[] = [
+  { id: "lenta", label: "Lenta", Icon: HomeIcon },
+  { id: "eng-sara", label: "Eng sara", Icon: FireIcon },
+  { id: "saqlanganlar", label: "Saqlangan", Icon: BookmarkIcon },
   { id: "haqida", label: "Haqida", Icon: InfoIcon },
+  { id: "sozlamalar", label: "Sozlama", Icon: SettingsIcon },
 ];
 
 export function BottomNav({
@@ -21,51 +29,43 @@ export function BottomNav({
   return (
     <nav
       aria-label="Mobil navigatsiya"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgba(15,23,42,0.06)] backdrop-blur-xl md:hidden dark:border-white/10 dark:bg-[#070d18]/95 dark:shadow-black/40"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_35px_rgba(2,6,23,0.14)] backdrop-blur-xl lg:hidden dark:shadow-black/50"
     >
-      <div className="mx-auto grid max-w-md grid-cols-3">
+      <div className="mx-auto grid max-w-lg grid-cols-5">
         {ITEMS.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
+
           return (
             <button
               key={id}
               type="button"
               onClick={() => onTabChange(id)}
               aria-current={isActive ? "page" : undefined}
-              className={`relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-500 ${
+              className={`relative flex flex-col items-center gap-1 py-2 text-[10px] font-semibold transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-500 ${
                 isActive
                   ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300"
+                  : "text-muted hover:text-ink"
               }`}
             >
-              <span className="relative">
-                {id === "saqlanganlar" ? (
-                  <BookmarkIcon
-                    filled={isActive}
-                    className={`size-[22px] transition-transform ${
-                      isActive ? "-translate-y-0.5" : ""
-                    }`}
-                  />
-                ) : (
-                  <Icon
-                    className={`size-[22px] transition-transform ${
-                      isActive ? "-translate-y-0.5" : ""
-                    }`}
-                  />
-                )}
-                {id === "saqlanganlar" && savedCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 inline-flex min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] leading-4 font-bold text-slate-950">
-                    {savedCount > 99 ? "99+" : savedCount}
-                  </span>
-                )}
-              </span>
-              {label}
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 h-0.5 w-8 rounded-full bg-emerald-500"
+                  className="absolute top-0 h-0.5 w-7 rounded-full bg-emerald-400"
                 />
               )}
+              <span className="relative">
+                {id === "saqlanganlar" ? (
+                  <BookmarkIcon filled={isActive} className="size-[21px]" />
+                ) : (
+                  <Icon className="size-[21px]" />
+                )}
+                {id === "saqlanganlar" && savedCount > 0 && (
+                  <span className="absolute -top-1.5 -right-2.5 inline-flex min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[8px] leading-4 font-black text-slate-950">
+                    {savedCount > 9 ? "9+" : savedCount}
+                  </span>
+                )}
+              </span>
+              <span className="max-w-full truncate px-1">{label}</span>
             </button>
           );
         })}

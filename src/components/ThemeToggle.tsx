@@ -2,8 +2,12 @@
 
 import { MoonIcon, SunIcon } from "./icons";
 
+interface ThemeToggleProps {
+  className?: string;
+}
+
 /** Dark/Light mavzuni almashtirish. Tanlov localStorage'da saqlanadi. */
-export function ThemeToggle() {
+export function ThemeToggle({ className = "" }: ThemeToggleProps) {
   function toggleTheme() {
     const root = document.documentElement;
     const isDark = root.classList.toggle("dark");
@@ -21,11 +25,11 @@ export function ThemeToggle() {
       type="button"
       onClick={toggleTheme}
       aria-label="Mavzuni almashtirish"
-      title="Mavzuni almashtirish"
-      className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 shadow-sm transition hover:border-emerald-400/50 hover:text-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-emerald-400/40 dark:hover:text-emerald-400"
+      title="Mavzuni almashtirish (dark / light)"
+      className={`inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2/70 text-muted transition hover:border-emerald-400/40 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ${className}`}
     >
-      <SunIcon className="hidden size-[18px] dark:block" />
-      <MoonIcon className="size-[18px] dark:hidden" />
+      <SunIcon className="hidden size-[17px] text-amber-400 dark:block" />
+      <MoonIcon className="size-[17px] dark:hidden" />
     </button>
   );
 }

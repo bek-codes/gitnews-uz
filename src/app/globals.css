@@ -7,14 +7,39 @@
     "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
+  --color-app: var(--app);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
 }
 
 :root {
   color-scheme: light;
+  --app: #f3f6fa;
+  --surface: #ffffff;
+  --surface-2: #f5f8fc;
+  --surface-3: #eaf0f7;
+  --line: rgb(15 23 42 / 0.08);
+  --ink: #0b1220;
+  --muted: #5c6b82;
+  --shimmer: rgb(148 163 184 / 0.22);
+  --hero-glow: rgb(16 185 129 / 0.16);
 }
 
 .dark {
   color-scheme: dark;
+  --app: #080b11;
+  --surface: #0e131b;
+  --surface-2: #131924;
+  --surface-3: #1a2230;
+  --line: rgb(255 255 255 / 0.07);
+  --ink: #e7eef8;
+  --muted: #8b9bb0;
+  --shimmer: rgb(255 255 255 / 0.06);
+  --hero-glow: rgb(16 185 129 / 0.22);
 }
 
 html {
@@ -23,34 +48,48 @@ html {
 
 body {
   min-height: 100dvh;
-  background-color: #f4f7fb;
-  color: #0f172a;
+  background-color: var(--app);
+  color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
 }
 
-.dark body {
-  background-color: #060b14;
-  color: #e6edf7;
-}
-
 ::selection {
   background-color: rgb(16 185 129 / 0.28);
 }
 
-/* Yorug'lik va qorong'ilik uchun yumshoq fon nurlari */
+/* Yumshoq fon nurlari — daily.dev uslubidagi chuqurlik. */
 .app-bg {
   background-image:
     radial-gradient(60rem 40rem at 8% -12%, rgb(16 185 129 / 0.1), transparent 60%),
-    radial-gradient(52rem 32rem at 102% -8%, rgb(56 189 248 / 0.09), transparent 58%);
+    radial-gradient(52rem 32rem at 102% -8%, rgb(56 189 248 / 0.08), transparent 58%),
+    radial-gradient(40rem 30rem at 55% 112%, rgb(139 92 246 / 0.06), transparent 62%);
 }
 
 .dark .app-bg {
   background-image:
     radial-gradient(65rem 45rem at 5% -15%, rgb(16 185 129 / 0.13), transparent 62%),
-    radial-gradient(55rem 35rem at 103% -10%, rgb(56 189 248 / 0.09), transparent 60%);
+    radial-gradient(55rem 35rem at 103% -10%, rgb(56 189 248 / 0.07), transparent 60%),
+    radial-gradient(45rem 32rem at 58% 108%, rgb(139 92 246 / 0.08), transparent 64%);
+}
+
+/* Nozik gradient chegara — hero va faol kartochkalar uchun. */
+.hero-glow {
+  box-shadow:
+    0 30px 80px -40px var(--hero-glow),
+    0 0 0 1px rgb(16 185 129 / 0.08) inset;
+}
+
+.glass-line {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    rgb(16 185 129 / 0.55),
+    rgb(56 189 248 / 0.45),
+    transparent
+  );
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -70,11 +109,38 @@ input[type="search"]::-webkit-search-decoration {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgb(148 163 184 / 0.5) transparent;
+  scrollbar-color: rgb(148 163 184 / 0.45) transparent;
 }
 
 .dark * {
-  scrollbar-color: rgb(71 85 105 / 0.7) transparent;
+  scrollbar-color: rgb(71 85 105 / 0.6) transparent;
+}
+
+/* Rasm yuklanayotganda yumshoq shimmer. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--surface-2);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--shimmer),
+    transparent
+  );
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 @keyframes toast-in {
@@ -104,7 +170,64 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 .card-enter {
-  animation: card-in 0.35s ease-out both;
+  animation: card-in 0.4s ease-out both;
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.float-soft {
+  animation: float-soft 7s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgb(16 185 129 / 0.4);
+  }
+  50% {
+    opacity: 0.75;
+    box-shadow: 0 0 0 5px rgb(16 185 129 / 0);
+  }
+}
+
+.pulse-dot {
+  animation: pulse-dot 2.4s ease-in-out infinite;
+}
+
+/* Maqsad bajarilganda qisqa konfetti. */
+.confetti-piece {
+  position: fixed;
+  top: -12px;
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  pointer-events: none;
+  animation: confetti-fall var(--fall-duration, 2.2s) linear forwards;
+  animation-delay: var(--fall-delay, 0s);
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift, 0px), 105vh, 0)
+      rotate(var(--spin, 480deg));
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -113,7 +236,14 @@ input[type="search"]::-webkit-search-decoration {
   }
 
   .toast-enter,
-  .card-enter {
+  .card-enter,
+  .float-soft,
+  .pulse-dot,
+  .skeleton::after {
     animation: none;
+  }
+
+  .confetti-piece {
+    display: none;
   }
 }

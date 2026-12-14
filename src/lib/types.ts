@@ -15,7 +15,12 @@ export const CATEGORIES = [
 export type Category = (typeof CATEGORIES)[number];
 
 /** Pastki navigatsiya va sahifa tablari. */
-export type TabId = "lenta" | "saqlanganlar" | "haqida";
+export type TabId =
+  | "lenta"
+  | "eng-sara"
+  | "saqlanganlar"
+  | "haqida"
+  | "sozlamalar";
 
 /** Feed filtri uchun haqiqiy kategoriyalar (Barchasisiz). */
 export const FILTER_CATEGORIES: Exclude<Category, "Barchasi">[] = [

@@ -14,10 +14,15 @@ Har bir kartochkada **«GitHub’da ochish ↗»** tugmasi bor — u to'g'ridan-
 
 ## Imkoniyatlar
 
-- Kunlik lenta: GitHub Trending'dan 5–8 ta eng qiziqarli yangi loyiha.
+- Kunlik lenta: GitHub Trending'dan 15–20 ta eng qiziqarli yangi loyiha.
+- daily.dev ruhidagi interfeys: desktop chap sidebar, mavzu tablari (`Siz uchun`, `AI Agentlar`, `Kiberxavfsizlik`, `Rust & Tizim`, `Veb & Cloud`, `+`), dark/light tema va mobil pastki navigatsiya.
+- Hero kartochka: haftaning #1 loyihasi katta OpenGraph banneri, badge va to'liq kontekst bilan.
+- Boy kartochkalar: muallif avatari, nisbiy sana (`Bugun`, `Kecha`), o'qish vaqti, til va mavzu teglari.
+- Ijtimoiy qatlam: ovoz berish (`localStorage`), ko'rishlar, izohlar va ulashish.
+- Kunlik Mutolaa Maromi: `🎯 0/5 ta o'qildi` progressi, kunlik seriya va 5/5 da konfetti bilan mukofot.
+- "Quvvatlovchi texnologiyalar" ishonch paneli: Gemini, GitHub, Supabase, Vercel, Next.js, Tailwind CSS, TypeScript.
 - AI sharhi: har bir loyiha uchun "Bu nima?" va "Nega foydali?" bo'limlari.
-- Kategoriya filtrlari: `Barchasi`, `AI`, `Web`, `Mobil`, `Xavfsizlik`, `Asboblar`.
-- Tezkor qidiruv va teg bo'yicha filtrlash.
+- Tezkor qidiruv, mavzu va teg bo'yicha filtrlash.
 - Xatcho'plar (`localStorage`) — saqlangan loyihalar qurilmada qoladi.
 - Ulashish: `navigator.share` yoki havolani nusxalash («Havola nusxalandi!»).
 - Dark/Light mavzu, sukut bo'yicha **dark**.
@@ -39,7 +44,7 @@ Har bir kartochkada **«GitHub’da ochish ↗»** tugmasi bor — u to'g'ridan-
 
 ```text
 src/app/                 Layout, bosh sahifa, manifest, global CSS
-src/components/          Feed, kartochka, header, navigatsiya, toastlar
+src/components/          Sidebar, top bar, hero va boy kartochkalar, trust bar, sozlamalar
 src/lib/                 Supabase klienti, ma'lumot qatlami, demo ma'lumotlar
 scripts/fetch-trending.ts Kunlik trending + AI + Telegram skripti
 scripts/generate-icons.ps1 PWA ikonkalarini qayta generatsiya qilish
@@ -130,7 +135,7 @@ npm run fetch:trending
 
 Sozlash uchun ixtiyoriy o'zgaruvchilar:
 
-- `MAX_REPOS` — bir kunda qo'shiladigan repo soni (1–8, sukut: 6).
+- `MAX_REPOS` — bir kunda qo'shiladigan repo soni (1–20, sukut: 20).
 - `GITHUB_TOKEN` — GitHub API limitini oshirish uchun.
 - `GEMINI_MODEL` — sukut: `gemini-3.5-flash-lite`.
 - `OPENAI_MODEL` — sukut: `gpt-4o-mini`.

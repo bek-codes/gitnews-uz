@@ -25,7 +25,7 @@ export async function getRepoFeed(): Promise<RepoFeed> {
       .from("repos")
       .select("*")
       .order("trending_date", { ascending: false })
-      .order("created_at", { ascending: false })
+      .order("stars", { ascending: false })
       .limit(FEED_LIMIT)
       .abortSignal(AbortSignal.timeout(10_000));
 
