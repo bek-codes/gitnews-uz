@@ -3,6 +3,8 @@ import type { Database } from "./database.types";
 
 let cachedClient: SupabaseClient<Database> | null = null;
 let initialized = false;
+let cachedAuthClient: SupabaseClient<Database> | null = null;
+let authInitialized = false;
 
 /**
  * Eski anon kalit yoki yangi publishable kalitni qaytaradi.
@@ -53,4 +55,34 @@ export function getSupabaseClient(): SupabaseClient<Database> | null {
   }
 
   return cachedClient;
+}
+
+/**
+ * Kirish (auth) uchun Supabase klienti.
+ * Sessiyani brauzerda saqlaydi va avtomatik yangilaydi.
+ * Kalitlar yo'q bo'lsa null qaytaradi — ilova ishlashda davom etadi.
+ */
+export function getAuthClient(): SupabaseClient<Database> | null {
+  if (authInitialized) return cachedAuthClient;
+  authInitialized = true;
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const publicKey = readPublicKey();
+
+  if (!url || !publicKey) return null;
+
+  try {
+    cachedAuthClient = createClient<Database>(url, publicKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
+        storageKey: "gy-auth-session",
+      },
+    });
+  } catch {
+    cachedAuthClient = null;
+  }
+
+  return cachedAuthClient;
 }

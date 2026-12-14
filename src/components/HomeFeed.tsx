@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/lib/auth";
+import { addBookmark, loadBookmarkedRepos, removeBookmark } from "@/lib/bookmarks";
+import { useCommentCounts } from "@/lib/comments";
 import { formatUzDate } from "@/lib/format";
 import { markRepoRead, useReadingState } from "@/lib/reading-store";
 import { toggleUpvote, useUpvotedRepos } from "@/lib/reactions-store";
@@ -12,6 +15,7 @@ import {
 import { findTopicForTag, findTopicLabel, matchesTopic, type TopicId } from "@/lib/topics";
 import type { Repo, TabId } from "@/lib/types";
 import { AboutSection } from "./AboutSection";
+import { AuthModal } from "./AuthModal";
 import { BottomNav } from "./BottomNav";
 import { Confetti } from "./Confetti";
 import { HeroCard } from "./HeroCard";
@@ -84,11 +88,15 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [readerRepo, setReaderRepo] = useState<Repo | null>(null);
   const [celebration, setCelebration] = useState(0);
+  const [authOpen, setAuthOpen] = useState(false);
   const toastTimer = useRef<number | null>(null);
 
   const savedRepos = useSavedRepos();
   const upvotedRepos = useUpvotedRepos();
   const reading = useReadingState();
+  const auth = useAuth();
+  const commentCounts = useCommentCounts();
+  const currentUserId = auth.user?.id ?? null;
 
   useEffect(() => {
     return () => {
@@ -97,6 +105,9 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
       }
     };
   }, []);
+
+  const handleRequireAuth = useCallback(() => setAuthOpen(true), []);
+  const handleCloseAuth = useCallback(() => setAuthOpen(false), []);
 
   const showToast = useCallback((message: string) => {
     if (toastTimer.current !== null) {
@@ -243,16 +254,29 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
   const handleToggleSave = useCallback(
     (repo: Repo) => {
       const current = getSavedRepos();
+      const exists = current.some((item) => item.id === repo.id);
 
-      if (current.some((item) => item.id === repo.id)) {
+      if (exists) {
         updateSavedRepos(current.filter((item) => item.id !== repo.id));
         showToast("Saqlanganlardan olib tashlandi");
       } else {
         updateSavedRepos([repo, ...current]);
         showToast("Saqlanganlarga qo'shildi");
       }
+
+      if (auth.user) {
+        const request = exists
+          ? removeBookmark(repo.repo_full_name)
+          : addBookmark(repo.repo_full_name);
+
+        void request.then((saved) => {
+          if (!saved) {
+            showToast("Xatcho'p serverda saqlanmadi. Keyinroq qayta urinib ko'ring.");
+          }
+        });
+      }
     },
-    [showToast],
+    [auth.user, showToast],
   );
 
   const handleToggleUpvote = useCallback(
@@ -306,14 +330,34 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
     [reading.target, showToast],
   );
 
-  const handleComments = useCallback(
-    () => showToast("Muhokamalar tez orada qo'shiladi"),
-    [showToast],
-  );
+  const handleComments = useCallback((repo: Repo) => {
+    setReaderRepo(repo);
+  }, []);
 
   const handleOpenReader = useCallback((repo: Repo) => {
     setReaderRepo(repo);
   }, []);
+
+  // Tizimga kirganda xatcho'plar Supabase bilan birlashtiriladi.
+  useEffect(() => {
+    if (!auth.ready || !currentUserId) return;
+
+    let active = true;
+
+    loadBookmarkedRepos(initialRepos).then((remote) => {
+      if (!active || !remote) return;
+
+      const merged = new Map<string, Repo>();
+      for (const repo of remote) merged.set(repo.id, repo);
+      for (const repo of getSavedRepos()) merged.set(repo.id, repo);
+
+      updateSavedRepos([...merged.values()]);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [auth.ready, currentUserId, initialRepos]);
 
   const handleCloseReader = useCallback(() => setReaderRepo(null), []);
 
@@ -349,6 +393,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
         mobileOpen={sidebarOpen}
         onCloseMobile={handleCloseMenu}
         onTabChange={handleTabChange}
+        onRequireAuth={handleRequireAuth}
       />
 
       <div className="lg:pl-16">
@@ -357,6 +402,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
           onQueryChange={handleQueryChange}
           onOpenMenu={handleOpenMenu}
           onGoHome={() => handleTabChange("lenta")}
+          onOpenAuth={handleRequireAuth}
         />
 
         <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-5 lg:px-7">
@@ -453,6 +499,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
                           repo={heroRepo}
                           isSaved={savedIds.has(heroRepo.id)}
                           isUpvoted={upvotedIds.has(heroRepo.id)}
+                          commentsCount={commentCounts[heroRepo.repo_full_name] ?? 0}
                           activeTag={activeTag}
                           onToggleSave={handleToggleSave}
                           onToggleUpvote={handleToggleUpvote}
@@ -474,6 +521,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
                             highlight={overallIndex < 3 ? "must-read" : null}
                             isSaved={savedIds.has(repo.id)}
                             isUpvoted={upvotedIds.has(repo.id)}
+                            commentsCount={commentCounts[repo.repo_full_name] ?? 0}
                             activeTag={activeTag}
                             onToggleSave={handleToggleSave}
                             onToggleUpvote={handleToggleUpvote}
@@ -508,6 +556,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
           similar={similarRepos}
           isSaved={savedIds.has(readerRepo.id)}
           isUpvoted={upvotedIds.has(readerRepo.id)}
+          commentsCount={commentCounts[readerRepo.repo_full_name] ?? 0}
           activeTag={activeTag}
           onClose={handleCloseReader}
           onToggleSave={handleToggleSave}
@@ -517,6 +566,15 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
           onOpenRepo={handleOpenRepo}
           onComments={handleComments}
           onOpenSimilar={handleOpenReader}
+          onRequireAuth={handleRequireAuth}
+        />
+      )}
+
+      {authOpen && (
+        <AuthModal
+          open
+          onClose={handleCloseAuth}
+          onSuccess={showToast}
         />
       )}
 

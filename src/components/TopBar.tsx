@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { AccountButton } from "./AccountButton";
 import { ReadingStreakWidget } from "./ReadingStreak";
 import { ThemeToggle } from "./ThemeToggle";
 import { LogoMark, MenuIcon, SearchIcon, XIcon } from "./icons";
@@ -10,6 +11,7 @@ interface TopBarProps {
   onQueryChange: (value: string) => void;
   onOpenMenu: () => void;
   onGoHome: () => void;
+  onOpenAuth: () => void;
 }
 
 export function TopBar({
@@ -17,6 +19,7 @@ export function TopBar({
   onQueryChange,
   onOpenMenu,
   onGoHome,
+  onOpenAuth,
 }: TopBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -102,6 +105,7 @@ export function TopBar({
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
           <ReadingStreakWidget />
           <ThemeToggle />
+          <AccountButton onOpenAuth={onOpenAuth} />
         </div>
       </div>
     </header>

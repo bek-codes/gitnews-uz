@@ -156,8 +156,9 @@ export function SettingsSection({ onToast, onGoToFeed }: SettingsSectionProps) {
             </h2>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-muted">
-            Saqlanganlar, ovozlar va mutolaa tarixi faqat brauzeringizda
-            saqlanadi. Serverga shaxsiy ma&apos;lumot yuborilmaydi.
+            Ovozlar va mutolaa tarixi faqat brauzeringizda saqlanadi. Tizimga
+            kirganingizda xatcho&apos;plar hisobingizda ham saqlanadi, izohlaringiz
+            esa boshqa foydalanuvchilarga ko&apos;rinadi.
           </p>
 
           <div className="mt-4 divide-y divide-line rounded-xl border border-line">

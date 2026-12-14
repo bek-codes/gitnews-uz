@@ -187,9 +187,9 @@ export function AboutSection({ onStart }: AboutSectionProps) {
           <p className="flex items-start gap-2">
             <ShieldIcon className="mt-0.5 size-4 shrink-0 text-ink" />
             <span>
-              Saqlanganlar, ovozlar va mutolaa tarixi faqat sizning
-              qurilmangizda (localStorage) saqlanadi — shaxsiy ma&apos;lumotlar
-              serverga yuborilmaydi.
+              Ovozlar va mutolaa tarixi qurilmangizda saqlanadi. Tizimga
+              kirganingizda xatcho&apos;plar hisobingizda sinxronlanadi, izohlaringiz
+              esa boshqa foydalanuvchilarga ko&apos;rinadi.
             </span>
           </p>
         </div>

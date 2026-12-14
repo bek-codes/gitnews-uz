@@ -16,6 +16,7 @@ interface RepoCardProps {
   highlight?: RepoHighlightKind | null;
   isSaved: boolean;
   isUpvoted: boolean;
+  commentsCount: number;
   activeTag: string | null;
   onToggleSave: (repo: Repo) => void;
   onToggleUpvote: (repo: Repo) => void;
@@ -33,6 +34,7 @@ export function RepoCard({
   highlight = null,
   isSaved,
   isUpvoted,
+  commentsCount,
   activeTag,
   onToggleSave,
   onToggleUpvote,
@@ -45,6 +47,7 @@ export function RepoCard({
   const actions: RepoCardActions = {
     isSaved,
     isUpvoted,
+    commentsCount,
     activeTag,
     onToggleSave,
     onToggleUpvote,

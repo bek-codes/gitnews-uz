@@ -15,6 +15,7 @@ interface HeroCardProps {
   repo: Repo;
   isSaved: boolean;
   isUpvoted: boolean;
+  commentsCount: number;
   activeTag: string | null;
   onToggleSave: (repo: Repo) => void;
   onToggleUpvote: (repo: Repo) => void;
@@ -30,6 +31,7 @@ export function HeroCard({
   repo,
   isSaved,
   isUpvoted,
+  commentsCount,
   activeTag,
   onToggleSave,
   onToggleUpvote,
@@ -42,6 +44,7 @@ export function HeroCard({
   const actions: RepoCardActions = {
     isSaved,
     isUpvoted,
+    commentsCount,
     activeTag,
     onToggleSave,
     onToggleUpvote,

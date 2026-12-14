@@ -1,18 +1,19 @@
 "use client";
 
 import { useEffect } from "react";
+import { getInitials, signOutUser, useAuth } from "@/lib/auth";
 import type { TabId } from "@/lib/types";
 import { ThemeToggle } from "./ThemeToggle";
 import { ReadingGoalMini } from "./ReadingStreak";
 import {
   BookmarkIcon,
-  ExternalLinkIcon,
   FireIcon,
-  GithubIcon,
   HomeIcon,
   InfoIcon,
   LogoMark,
+  LogoutIcon,
   SettingsIcon,
+  UserIcon,
   XIcon,
 } from "./icons";
 
@@ -22,6 +23,7 @@ interface SidebarProps {
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onTabChange: (tab: TabId) => void;
+  onRequireAuth: () => void;
 }
 
 const NAV_ITEMS: { id: TabId; label: string; Icon: typeof HomeIcon }[] = [
@@ -36,6 +38,7 @@ interface SidebarContentProps {
   activeTab: TabId;
   savedCount: number;
   onTabChange: (tab: TabId) => void;
+  onRequireAuth: () => void;
   onNavigate?: () => void;
   /** Ingichka panel: faqat ikonkalar ko'rinadi. */
   compact?: boolean;
@@ -45,12 +48,20 @@ function SidebarContent({
   activeTab,
   savedCount,
   onTabChange,
+  onRequireAuth,
   onNavigate,
   compact = false,
 }: SidebarContentProps) {
+  const { user } = useAuth();
+
   function handleTab(tab: TabId) {
     onTabChange(tab);
     onNavigate?.();
+  }
+
+  function handleAuthClick() {
+    onNavigate?.();
+    onRequireAuth();
   }
 
   return (
@@ -131,10 +142,10 @@ function SidebarContent({
             <div className="mt-3 rounded-xl border border-line bg-surface-2/50 p-3">
               <div className="flex items-center gap-2 text-[11px] font-semibold text-ink">
                 <span className="pulse-dot size-1.5 rounded-full bg-accent" />
-                Har kuni 09:00
+                Har 6 soatda yangilanadi
               </div>
               <p className="mt-1.5 text-[10px] leading-relaxed text-muted">
-                Toshkent vaqti bilan yangi loyihalar avtomatik qo&apos;shiladi.
+                Yangi loyihalar avtomatik ravishda lentaga qo&apos;shiladi.
               </p>
             </div>
           </>
@@ -156,25 +167,55 @@ function SidebarContent({
           <ThemeToggle />
         </div>
 
-        {!compact && (
-          <>
-            <a
-              href="https://github.com/bek-codes/gitnews-uz"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface-2/50 px-3 py-2 text-[10px] font-medium text-muted transition hover:text-ink"
+        {user ? (
+          <div
+            className={`flex items-center gap-2 rounded-xl border border-line bg-surface-2/50 ${
+              compact ? "justify-center p-1.5" : "p-2.5"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-app"
             >
-              <span className="inline-flex items-center gap-1.5">
-                <GithubIcon className="size-3.5" />
-                Loyiha GitHub&apos;da
-              </span>
-              <ExternalLinkIcon className="size-3" />
-            </a>
-
-            <p className="text-center text-[9px] font-medium tracking-wide text-muted/70">
-              v1.2 · Ochiq kod · Bepul
-            </p>
-          </>
+              {getInitials(user.name)}
+            </span>
+            {!compact && (
+              <>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[11px] font-semibold text-ink">
+                    {user.name}
+                  </p>
+                  <p className="truncate text-[9.5px] text-muted">
+                    {user.email ?? "Tizimga kirgan"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void signOutUser()}
+                  aria-label="Tizimdan chiqish"
+                  title="Tizimdan chiqish"
+                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-white/[0.08] hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
+                >
+                  <LogoutIcon className="size-3.5" />
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleAuthClick}
+            aria-label="Tizimga kirish"
+            title={compact ? "Tizimga kirish" : undefined}
+            className={`flex w-full items-center rounded-xl bg-ink text-[11.5px] font-semibold text-app transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60 ${
+              compact
+                ? "h-9 justify-center px-0"
+                : "h-9 justify-center gap-1.5 px-3"
+            }`}
+          >
+            <UserIcon className="size-3.5" />
+            {!compact && <span>Tizimga kirish</span>}
+          </button>
         )}
       </div>
     </div>
@@ -187,6 +228,7 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
   onTabChange,
+  onRequireAuth,
 }: SidebarProps) {
   useEffect(() => {
     if (!mobileOpen) return;
@@ -216,6 +258,7 @@ export function Sidebar({
               activeTab={activeTab}
               savedCount={savedCount}
               onTabChange={onTabChange}
+              onRequireAuth={onRequireAuth}
               compact
             />
           </div>
@@ -224,6 +267,7 @@ export function Sidebar({
               activeTab={activeTab}
               savedCount={savedCount}
               onTabChange={onTabChange}
+              onRequireAuth={onRequireAuth}
             />
           </div>
         </div>
@@ -255,6 +299,7 @@ export function Sidebar({
               activeTab={activeTab}
               savedCount={savedCount}
               onTabChange={onTabChange}
+              onRequireAuth={onRequireAuth}
               onNavigate={onCloseMobile}
             />
           </div>

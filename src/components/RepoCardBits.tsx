@@ -44,6 +44,7 @@ export type RepoHighlightKind = "week-pick" | "must-read";
 export interface RepoCardActions {
   isSaved: boolean;
   isUpvoted: boolean;
+  commentsCount: number;
   activeTag: string | null;
   onToggleSave: (repo: Repo) => void;
   onToggleUpvote: (repo: Repo) => void;
@@ -257,12 +258,12 @@ export function RepoFooter({
           event.stopPropagation();
           actions.onComments(repo);
         }}
-        title="Izohlar (tez orada)"
-        aria-label="Izohlar — tez orada qo'shiladi"
+        title="Izohlar"
+        aria-label={`Izohlar (${actions.commentsCount} ta)`}
         className={itemClass}
       >
         <MessageIcon className="size-3.5" />
-        <span className="hidden sm:inline">{metrics.comments}</span>
+        <span>{actions.commentsCount}</span>
       </button>
 
       <button

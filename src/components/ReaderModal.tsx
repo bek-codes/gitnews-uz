@@ -1,7 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
-import { formatStarCount } from "@/lib/format";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/lib/auth";
+import {
+  addComment,
+  deleteComment,
+  fetchComments,
+  type RepoComment,
+} from "@/lib/comments";
+import { formatRelativeUzDate, formatStarCount } from "@/lib/format";
 import {
   getOwnerAvatar,
   getRepoMetrics,
@@ -19,13 +26,14 @@ import {
   RepoTags,
   type RepoCardActions,
 } from "./RepoCardBits";
-import { ClockIcon, StarIcon, XIcon } from "./icons";
+import { ClockIcon, MessageIcon, StarIcon, TrashIcon, XIcon } from "./icons";
 
 interface ReaderModalProps {
   repo: Repo;
   similar: Repo[];
   isSaved: boolean;
   isUpvoted: boolean;
+  commentsCount: number;
   activeTag: string | null;
   onClose: () => void;
   onToggleSave: (repo: Repo) => void;
@@ -35,6 +43,7 @@ interface ReaderModalProps {
   onOpenRepo: (repo: Repo) => void;
   onComments: (repo: Repo) => void;
   onOpenSimilar: (repo: Repo) => void;
+  onRequireAuth: () => void;
 }
 
 /** daily.dev uslubidagi o'quv oynasi: chapda matn, o'ngda ma'lumot paneli. */
@@ -43,6 +52,7 @@ export function ReaderModal({
   similar,
   isSaved,
   isUpvoted,
+  commentsCount,
   activeTag,
   onClose,
   onToggleSave,
@@ -52,9 +62,70 @@ export function ReaderModal({
   onOpenRepo,
   onComments,
   onOpenSimilar,
+  onRequireAuth,
 }: ReaderModalProps) {
   const metrics = getRepoMetrics(repo);
   const owner = getRepoOwner(repo);
+  const { user } = useAuth();
+  const [comments, setComments] = useState<RepoComment[]>([]);
+  const [loadedRepo, setLoadedRepo] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [commentError, setCommentError] = useState<string | null>(null);
+  const commentsLoading = loadedRepo !== repo.repo_full_name;
+
+  useEffect(() => {
+    let active = true;
+
+    fetchComments(repo.repo_full_name).then((list) => {
+      if (!active) return;
+      setComments(list);
+      setLoadedRepo(repo.repo_full_name);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [repo.repo_full_name]);
+
+  async function handleCommentSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!user) {
+      onRequireAuth();
+      return;
+    }
+
+    if (sending) return;
+
+    setSending(true);
+    setCommentError(null);
+
+    const result = await addComment(repo.repo_full_name, draft, user.name);
+
+    setSending(false);
+
+    if (result.error) {
+      setCommentError(result.error);
+      return;
+    }
+
+    if (result.comment) {
+      const created = result.comment;
+      setComments((current) => [...current, created]);
+    }
+
+    setDraft("");
+  }
+
+  async function handleCommentDelete(comment: RepoComment) {
+    const removed = await deleteComment(comment);
+    if (!removed) {
+      setCommentError("Izohni o'chirib bo'lmadi. Qayta urinib ko'ring.");
+      return;
+    }
+    setComments((current) => current.filter((item) => item.id !== comment.id));
+  }
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -75,6 +146,7 @@ export function ReaderModal({
   const actions: RepoCardActions = {
     isSaved,
     isUpvoted,
+    commentsCount,
     activeTag,
     onToggleSave,
     onToggleUpvote,
@@ -183,6 +255,106 @@ export function ReaderModal({
             <div className="mt-5 border-t border-white/[0.07] pt-1.5">
               <RepoFooter repo={repo} actions={actions} />
             </div>
+
+            <section className="mt-5 border-t border-white/[0.07] pt-5">
+              <h3 className="inline-flex items-center gap-1.5 text-[9px] font-semibold tracking-[0.2em] text-muted uppercase">
+                <MessageIcon className="size-3.5" />
+                Izohlar ({commentsLoading ? commentsCount : comments.length})
+              </h3>
+
+              {commentsLoading ? (
+                <p className="mt-3 text-[11.5px] text-muted">
+                  Izohlar yuklanmoqda...
+                </p>
+              ) : comments.length === 0 ? (
+                <p className="mt-3 text-[11.5px] text-muted">
+                  Hozircha izoh yo&apos;q. Birinchi bo&apos;lib fikringizni
+                  yozing.
+                </p>
+              ) : (
+                <ul className="mt-3 space-y-2.5">
+                  {comments.map((comment) => (
+                    <li
+                      key={comment.id}
+                      className="rounded-xl border border-white/[0.07] bg-surface-2/50 px-3 py-2.5"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-[11px] font-semibold text-ink">
+                          {comment.author_name}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="text-[9px] text-muted/60"
+                        >
+                          ·
+                        </span>
+                        <time
+                          dateTime={comment.created_at}
+                          className="shrink-0 text-[9.5px] text-muted"
+                        >
+                          {formatRelativeUzDate(comment.created_at)}
+                        </time>
+                        {user?.id === comment.user_id && (
+                          <button
+                            type="button"
+                            onClick={() => void handleCommentDelete(comment)}
+                            aria-label="Izohni o'chirish"
+                            title="Izohni o'chirish"
+                            className="ml-auto inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/[0.07] hover:text-rose-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
+                          >
+                            <TrashIcon className="size-3" />
+                          </button>
+                        )}
+                      </div>
+                      <p className="mt-1 text-[12px] leading-relaxed break-words text-[#D7DAE0]">
+                        {comment.content}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {user ? (
+                <form onSubmit={handleCommentSubmit} className="mt-3">
+                  <label className="block">
+                    <span className="mb-1.5 block text-[10px] font-medium text-muted">
+                      {user.name} sifatida yozasiz
+                    </span>
+                    <textarea
+                      value={draft}
+                      onChange={(event) => setDraft(event.target.value)}
+                      rows={2}
+                      maxLength={1000}
+                      placeholder="Fikringizni yozing..."
+                      className="w-full resize-none rounded-xl border border-white/[0.09] bg-surface-2 px-3 py-2 text-[12px] leading-relaxed text-ink transition placeholder:text-muted/80 focus:border-white/25 focus:bg-surface-3 focus:outline-none"
+                    />
+                  </label>
+                  {commentError && (
+                    <p
+                      role="alert"
+                      className="mt-2 rounded-lg border border-rose-400/25 bg-rose-400/10 px-2.5 py-1.5 text-[10.5px] text-rose-200"
+                    >
+                      {commentError}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={sending || draft.trim().length < 2}
+                    className="mt-2 inline-flex h-8 items-center justify-center rounded-lg bg-ink px-3.5 text-[11px] font-semibold text-app transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
+                  >
+                    {sending ? "Yuborilmoqda..." : "Izoh qoldirish"}
+                  </button>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onRequireAuth}
+                  className="mt-3 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/[0.12] bg-surface-2 px-3.5 text-[11.5px] font-semibold text-ink transition hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
+                >
+                  Izoh qoldirish uchun tizimga kiring
+                </button>
+              )}
+            </section>
           </div>
 
           <aside className="border-t border-white/[0.07] bg-[#141821] p-4 sm:p-5 lg:border-t-0 lg:border-l">

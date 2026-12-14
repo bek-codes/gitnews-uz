@@ -40,15 +40,6 @@ export function TrustBar() {
               GitHub Trending
             </a>
             <span aria-hidden="true">·</span>
-            <a
-              href="https://github.com/bek-codes/gitnews-uz"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition hover:text-ink"
-            >
-              Ochiq kod
-            </a>
-            <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1.5">
               <span className="size-1 rounded-full bg-accent" />
               Har kuni 09:00 (Toshkent)
