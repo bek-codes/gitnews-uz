@@ -1,12 +1,23 @@
 /**
- * GitHub Yangiliklari — kunlik yig'uvchi.
+ * GitHub Yangiliklari — Aqlli GitHub radari (kunlik yig'uvchi).
  *
- * 1. github.com/trending sahifasidan kunlik trenddagi repozitoriyalarni oladi.
- * 2. Supabase'da mavjudlarini o'tkazib yuboradi (dublikat yo'q).
- * 3. README'ni o'qib, Gemini (asosiy) yoki OpenAI (zaxira) orqali o'zbekcha
- *    xulosa tayyorlaydi.
- * 4. Natijani Supabase `repos` jadvaliga yozadi.
- * 5. Agar Telegram kalitlari berilgan bo'lsa, kanalga post yuboradi.
+ * Nomzodlar 4 ta kashfiyot shartidan yig'iladi (ustuvorlik tartibida):
+ *   1. Kurator yulduzlari — GITHUB_CURATOR_USERNAME oxirgi 7 kunda yulduz bosgan
+ *      repolar (yulduz bosilgan vaqti `starred_at` bo'yicha tekshiriladi).
+ *   2. Texno-gigantlar relizlari — OpenAI, Anthropic, Google, Cloudflare, Vercel,
+ *      DeepSeek AI va Hugging Face'ning oxirgi 5 kundagi yangi repolari.
+ *   3. Tez uchayotgan yangi yulduzlar — oxirgi 7 kunda yaratilgan, 300+ yulduzli
+ *      repolar.
+ *   4. GitHub Trending — github.com/trending sahifasining parseri (kunlik +
+ *      haftalik zaxira).
+ *
+ * Keyingi qadamlar:
+ *   - Nomzodlar takrorlanmasdan birlashtiriladi (yuqoriroq shart ustun turadi).
+ *   - Supabase'dagi mavjud `repo_full_name`lar, forklar, arxivlangan repolar,
+ *     "awesome-*" ro'yxatlari, NSFW/spam nomlar va bo'sh README'lar filtrlanadi.
+ *   - Har bir mos repo README'si Gemini (asosiy) yoki OpenAI (zaxira) orqali
+ *     o'zbekchaga tahlil qilinadi va `repos` jadvaliga yoziladi.
+ *   - Telegram kalitlari berilgan bo'lsa, kanalga post yuboriladi.
  *
  * Ishlatish: npm run fetch:trending (yoki .github/workflows/daily-fetch.yml)
  */
@@ -20,7 +31,29 @@ loadEnvConfig(process.cwd());
 
 const TRENDING_URL = "https://github.com/trending";
 const TRENDING_WEEKLY_URL = "https://github.com/trending?since=weekly";
+const SEARCH_API = "https://api.github.com/search/repositories";
 const README_LIMIT = 8_000;
+// Bundan qisqa README "bo'sh repo" deb hisoblanadi.
+const MIN_README_LENGTH = 300;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const VELOCITY_DAYS = 7;
+const VELOCITY_MIN_STARS = 300;
+const VELOCITY_LIMIT = 10;
+const BIG_TECH_DAYS = 5;
+const BIG_TECH_MIN_STARS = 20;
+const BIG_TECH_LIMIT_PER_ORG = 5;
+const BIG_TECH_ORGS = [
+  "openai",
+  "anthropics",
+  "google",
+  "cloudflare",
+  "vercel",
+  "deepseek-ai",
+  "huggingface",
+] as const;
+const CURATOR_STAR_DAYS = 7;
+const CURATOR_STARS_LIMIT = 10;
+const DEFAULT_CURATOR_USERNAME = "bek-codes";
 const USER_AGENT = "GitHub-Yangiliklari-Bot/1.0 (+https://github.com/trending)";
 const ALLOWED_TAGS = [
   "AI",
@@ -39,14 +72,33 @@ interface Config {
   openAiKey?: string;
   telegramToken?: string;
   telegramChannelId?: string;
+  curatorUsername: string;
   maxRepos: number;
 }
 
-interface TrendingRepo {
+/** Kashfiyot sharti (discovery channel). Tartib — ustuvorlik tartibi. */
+type DiscoveryChannel = "curator" | "bigtech" | "velocity" | "trending";
+
+const CHANNEL_ORDER: DiscoveryChannel[] = [
+  "curator",
+  "bigtech",
+  "velocity",
+  "trending",
+];
+
+const CHANNEL_LABELS: Record<DiscoveryChannel, string> = {
+  curator: "Kurator yulduzi",
+  bigtech: "Gigantlar relizi",
+  velocity: "Tez uchayotgan yangi yulduz",
+  trending: "GitHub Trending",
+};
+
+interface CandidateRepo {
   repoFullName: string;
   githubUrl: string;
   language: string | null;
   stars: number;
+  channel: DiscoveryChannel;
 }
 
 interface AiSummary {
@@ -98,7 +150,10 @@ function readConfig(): Config {
   const maxRepos =
     Number.isFinite(parsedMax) && parsedMax > 0
       ? Math.min(20, Math.max(1, parsedMax))
-      : 20;
+      : 8;
+
+  const curatorUsername =
+    process.env.GITHUB_CURATOR_USERNAME?.trim() || DEFAULT_CURATOR_USERNAME;
 
   return {
     supabaseUrl,
@@ -109,6 +164,7 @@ function readConfig(): Config {
     telegramToken: process.env.TELEGRAM_BOT_TOKEN?.trim() || undefined,
     telegramChannelId:
       process.env.TELEGRAM_CHANNEL_ID?.trim() || undefined,
+    curatorUsername,
     maxRepos,
   };
 }
@@ -138,7 +194,7 @@ function parseStarCount(raw: string): number {
 
 async function fetchTrendingRepos(
   url: string = TRENDING_URL,
-): Promise<TrendingRepo[]> {
+): Promise<CandidateRepo[]> {
   const response = await fetch(url, {
     headers: {
       "User-Agent": USER_AGENT,
@@ -154,7 +210,7 @@ async function fetchTrendingRepos(
 
   const html = await response.text();
   const $ = cheerio.load(html);
-  const repos: TrendingRepo[] = [];
+  const repos: CandidateRepo[] = [];
   const seen = new Set<string>();
 
   $("article.Box-row").each((_index, element) => {
@@ -185,6 +241,7 @@ async function fetchTrendingRepos(
       githubUrl: `https://github.com/${repoFullName}`,
       language,
       stars: parseStarCount(starsText),
+      channel: "trending",
     });
   });
 
@@ -195,7 +252,7 @@ async function fetchTrendingRepos(
  * Kunlik trendlar kam bo'lsa (GitHub ba'zan 10–12 ta ko'rsatadi), haftalik
  * trendlardan yangilarini qo'shib, lentani 15–20 ta loyihagacha to'ldiramiz.
  */
-async function fetchTrendingCandidatePool(): Promise<TrendingRepo[]> {
+async function fetchTrendingCandidatePool(): Promise<CandidateRepo[]> {
   const daily = await fetchTrendingRepos(TRENDING_URL);
   if (daily.length >= 18) return daily;
 
@@ -219,6 +276,232 @@ async function fetchTrendingCandidatePool(): Promise<TrendingRepo[]> {
   return merged;
 }
 
+/* ------------------------------------------------------------------
+ * Kashfiyot shartlari (GitHub Search API va starred API)
+ * ------------------------------------------------------------------ */
+
+function githubDateDaysAgo(days: number): string {
+  return new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 10);
+}
+
+async function githubJson(
+  url: string,
+  token?: string,
+  accept: string = "application/vnd.github+json",
+): Promise<unknown> {
+  const response = await fetch(url, {
+    headers: {
+      Accept: accept,
+      "User-Agent": USER_AGENT,
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    signal: AbortSignal.timeout(30_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`GitHub API ${response.status}: ${url}`);
+  }
+
+  const payload: unknown = await response.json();
+  return payload;
+}
+
+function readNumber(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+/** GitHub API repozitoriy obyektini xavfsiz (narrow) o'qiydi. */
+function parseRepoItem(
+  value: unknown,
+  channel: DiscoveryChannel,
+): CandidateRepo | null {
+  if (!isRecord(value)) return null;
+
+  const fullName = readString(value.full_name);
+  if (fullName.split("/").filter(Boolean).length !== 2) return null;
+
+  const language = readString(value.language);
+
+  return {
+    repoFullName: fullName,
+    githubUrl: readString(value.html_url) || `https://github.com/${fullName}`,
+    language: language.length > 0 ? language : null,
+    stars: readNumber(value.stargazers_count),
+    channel,
+  };
+}
+
+function isForkItem(value: unknown): boolean {
+  return isRecord(value) && value.fork === true;
+}
+
+async function searchRepositories(
+  query: string,
+  channel: DiscoveryChannel,
+  perPage: number,
+  token?: string,
+): Promise<CandidateRepo[]> {
+  const url = new URL(SEARCH_API);
+  url.searchParams.set("q", query);
+  url.searchParams.set("sort", "stars");
+  url.searchParams.set("order", "desc");
+  url.searchParams.set("per_page", String(perPage));
+
+  const payload = await githubJson(url.toString(), token);
+  if (!isRecord(payload) || !Array.isArray(payload.items)) return [];
+
+  const repos: CandidateRepo[] = [];
+
+  for (const item of payload.items) {
+    if (isForkItem(item)) continue;
+    const repo = parseRepoItem(item, channel);
+    if (repo) repos.push(repo);
+  }
+
+  return repos;
+}
+
+/** Shart 2: oxirgi 7 kunda yaratilgan, 300+ yulduzli eng tez o'sayotgan repolar. */
+async function fetchVelocityCandidates(
+  token?: string,
+): Promise<CandidateRepo[]> {
+  const since = githubDateDaysAgo(VELOCITY_DAYS);
+  const query = `created:>${since} fork:false stars:>${VELOCITY_MIN_STARS}`;
+
+  return searchRepositories(query, "velocity", VELOCITY_LIMIT, token);
+}
+
+/** Shart 3: texno-gigantlarning oxirgi 5 kundagi yangi repolari. */
+async function fetchBigTechCandidates(
+  token?: string,
+): Promise<CandidateRepo[]> {
+  const since = githubDateDaysAgo(BIG_TECH_DAYS);
+  const collected: CandidateRepo[] = [];
+
+  for (const org of BIG_TECH_ORGS) {
+    const query = `org:${org} created:>${since} stars:>${BIG_TECH_MIN_STARS} fork:false`;
+
+    try {
+      const found = await searchRepositories(
+        query,
+        "bigtech",
+        BIG_TECH_LIMIT_PER_ORG,
+        token,
+      );
+      if (found.length > 0) {
+        console.log(`   ${org}: ${found.length} ta yangi repo`);
+        collected.push(...found);
+      }
+    } catch (error) {
+      console.warn(`   ${org} qidiruvi o'tkazib yuborildi: ${errorMessage(error)}`);
+    }
+  }
+
+  return collected;
+}
+
+/** Shart 4: kurator oxirgi 7 kunda yulduz bosgan repolar. */
+async function fetchCuratorCandidates(
+  username: string,
+  token?: string,
+): Promise<CandidateRepo[]> {
+  const url = `https://api.github.com/users/${encodeURIComponent(username)}/starred?per_page=${CURATOR_STARS_LIMIT}`;
+  const payload = await githubJson(
+    url,
+    token,
+    "application/vnd.github.star+json",
+  );
+
+  if (!Array.isArray(payload)) return [];
+
+  const cutoff = Date.now() - CURATOR_STAR_DAYS * DAY_MS;
+  const repos: CandidateRepo[] = [];
+
+  for (const entry of payload) {
+    if (!isRecord(entry)) continue;
+
+    const starredAt = Date.parse(readString(entry.starred_at));
+    // Eski yulduzlar nomzod bo'lmaydi.
+    if (!Number.isFinite(starredAt) || starredAt < cutoff) continue;
+    if (isForkItem(entry.repo)) continue;
+
+    const repo = parseRepoItem(entry.repo, "curator");
+    if (repo) repos.push(repo);
+  }
+
+  return repos;
+}
+
+/** Fork yoki arxivlangan repolarni aniqlash uchun qisqa metadata so'rovi. */
+async function fetchRepoMeta(
+  repoFullName: string,
+  token?: string,
+): Promise<{ fork: boolean; archived: boolean } | null> {
+  try {
+    const payload = await githubJson(
+      `https://api.github.com/repos/${repoFullName}`,
+      token,
+    );
+    if (!isRecord(payload)) return null;
+
+    return {
+      fork: payload.fork === true,
+      archived: payload.archived === true,
+    };
+  } catch (error) {
+    console.warn(
+      `   Repo ma'lumoti olinmadi (${repoFullName}): ${errorMessage(error)}`,
+    );
+    return null;
+  }
+}
+
+/** Bir xil reponi bir marta qoldiradi; yuqori ustuvor shart g'olib bo'ladi. */
+function dedupeCandidates(repos: CandidateRepo[]): CandidateRepo[] {
+  const byName = new Map<string, CandidateRepo>();
+
+  for (const repo of repos) {
+    const key = repo.repoFullName.toLowerCase();
+    const existing = byName.get(key);
+
+    if (!existing) {
+      byName.set(key, repo);
+      continue;
+    }
+
+    const existingRank = CHANNEL_ORDER.indexOf(existing.channel);
+    const currentRank = CHANNEL_ORDER.indexOf(repo.channel);
+
+    if (currentRank < existingRank) {
+      byName.set(key, { ...repo, stars: Math.max(repo.stars, existing.stars) });
+    }
+  }
+
+  return [...byName.values()];
+}
+
+async function collectChannel(
+  channel: DiscoveryChannel,
+  load: () => Promise<CandidateRepo[]>,
+): Promise<CandidateRepo[]> {
+  try {
+    const found = await load();
+    const usable = found.filter((repo) => !isLowSignalRepo(repo.repoFullName));
+
+    console.log(
+      `[${CHANNEL_LABELS[channel]}] ${usable.length} ta mos nomzod (topildi: ${found.length}).`,
+    );
+
+    return usable;
+  } catch (error) {
+    console.warn(
+      `[${CHANNEL_LABELS[channel]}] shart bajarilmadi: ${errorMessage(error)}`,
+    );
+    return [];
+  }
+}
+
 const LOW_SIGNAL_PATTERNS: RegExp[] = [
   /^awesome[-_.]/i,
   /[-_.]awesome$/i,
@@ -230,7 +513,12 @@ const LOW_SIGNAL_PATTERNS: RegExp[] = [
   /^the-book-of-secret-knowledge/i,
   /^hello-world$/i,
   // Ommaviy lentaga mos bo'lmagan kontentni o'tkazib yuborish.
-  /(^|[-_.])(18\+|adult|hentai|lewd|nsfw|onlyfans|porn|porno|xxx)([-_.]|$)/i,
+  /(^|[-_.])(18\+|adult|hentai|lewd|nsfw|uncensored|onlyfans|porn|porno|xxx)([-_.]|$)/i,
+  // Spam va firibgarlik nomlari.
+  /(^|[-_.])(airdrop|giveaway|free-followers|followers-boost|follower-bot)([-_.]|$)/i,
+  /(^|[-_.])(crack(ed)?|keygen|serial-key|nulled|warez|torrent)([-_.]|$)/i,
+  /(^|[-_.])(hack(ed)?-(account|tool|fb|insta)|spam-bot|mass-dm)([-_.]|$)/i,
+  /(^|[-_.])(casino|betting|loan-app|earn-money-fast)([-_.]|$)/i,
 ];
 
 function isLowSignalRepo(repoFullName: string): boolean {
@@ -287,8 +575,8 @@ function cleanReadme(raw: string): string | null {
 
   const wordCount = cleaned.split(/\s+/).filter(Boolean).length;
 
-  // Reklama yoki faqat nishonlardan iborat README'lar foydali emas.
-  if (cleaned.length < 400 || wordCount < 60) return null;
+  // Reklama yoki faqat nishonlardan iborat bo'sh README'lar foydali emas.
+  if (cleaned.length < MIN_README_LENGTH || wordCount < 40) return null;
 
   return truncateReadme(cleaned);
 }
@@ -321,10 +609,17 @@ async function fetchReadme(
     return null;
   }
 
-  return cleanReadme(await response.text());
+  const raw = await response.text();
+
+  if (raw.trim().length < MIN_README_LENGTH) {
+    console.log(`   README juda qisqa (bo'sh repo), o'tkazib yuborildi: ${repoFullName}`);
+    return null;
+  }
+
+  return cleanReadme(raw);
 }
 
-function buildPrompt(repo: TrendingRepo, readme: string): string {
+function buildPrompt(repo: CandidateRepo, readme: string): string {
   return `Sen "GitHub Yangiliklari" platformasi uchun tajribali texnik muharrirsan. Vazifang — GitHub repozitoriyasi haqida o'zbek tilida (lotin alifbosida) qisqa, jonli va foydali sharh yozish.
 
 QAT'IY TALABLAR:
@@ -547,7 +842,7 @@ function parseAiSummary(raw: string): AiSummary {
 }
 
 async function summarizeRepo(
-  repo: TrendingRepo,
+  repo: CandidateRepo,
   readme: string,
   config: Config,
 ): Promise<AiSummary> {
@@ -579,7 +874,7 @@ async function summarizeRepo(
 
 async function insertRepo(
   supabase: SupabaseClient<Database>,
-  repo: TrendingRepo,
+  repo: CandidateRepo,
   summary: AiSummary,
 ): Promise<boolean> {
   const record: NewRepoRecord = {
@@ -622,7 +917,7 @@ function formatStars(stars: number): string {
 }
 
 async function postToTelegram(
-  repo: TrendingRepo,
+  repo: CandidateRepo,
   summary: AiSummary,
   config: Config,
 ): Promise<void> {
@@ -695,7 +990,7 @@ async function main(): Promise<void> {
     },
   );
 
-  console.log("GitHub Yangiliklari — kunlik to'plam boshlandi.");
+  console.log("GitHub Yangiliklari — Aqlli GitHub radari boshlandi.");
   console.log(
     `Sozlamalar: maksimal ${config.maxRepos} ta repo, AI: ${
       config.geminiKey ? "Gemini" : ""
@@ -706,23 +1001,51 @@ async function main(): Promise<void> {
     }`,
   );
 
-  const trending = await fetchTrendingCandidatePool();
-  console.log(`Trending ro'yxatida ${trending.length} ta repo topildi.`);
-
-  const candidates = trending.filter(
-    (repo) => !isLowSignalRepo(repo.repoFullName),
+  console.log(
+    `Kashfiyot shartlari: ${CHANNEL_ORDER.map((channel) => CHANNEL_LABELS[channel]).join(" → ")}`,
   );
+  console.log(
+    `Kurator: @${config.curatorUsername} · oxirgi ${CURATOR_STAR_DAYS} kun ichidagi yulduzlar.`,
+  );
+
+  if (!config.githubToken) {
+    console.warn(
+      "GITHUB_TOKEN berilmagan — Search API limiti soatiga 60 so'rov. Shartlar qismi qisqarishi mumkin.",
+    );
+  }
+
+  const [curator, bigTech, velocity, trending] = await Promise.all([
+    collectChannel("curator", () =>
+      fetchCuratorCandidates(config.curatorUsername, config.githubToken),
+    ),
+    collectChannel("bigtech", () => fetchBigTechCandidates(config.githubToken)),
+    collectChannel("velocity", () => fetchVelocityCandidates(config.githubToken)),
+    collectChannel("trending", () => fetchTrendingCandidatePool()),
+  ]);
+
+  // Ustuvorlik: kurator → gigantlar → yangi yulduzlar → trending.
+  const combined = dedupeCandidates([
+    ...curator,
+    ...bigTech,
+    ...velocity,
+    ...trending,
+  ]).sort(
+    (a, b) =>
+      CHANNEL_ORDER.indexOf(a.channel) - CHANNEL_ORDER.indexOf(b.channel),
+  );
+
+  console.log(`Jami ${combined.length} ta noyob nomzod yig'ildi.`);
 
   const existing = await getExistingRepoNames(
     supabase,
-    candidates.map((repo) => repo.repoFullName),
+    combined.map((repo) => repo.repoFullName),
   );
-  const fresh = candidates.filter(
+  const fresh = combined.filter(
     (repo) => !existing.has(repo.repoFullName.toLowerCase()),
   );
 
   console.log(
-    `${candidates.length} ta nomzod, ${existing.size} tasi allaqachon bazada, ${fresh.length} tasi yangi.`,
+    `${existing.size} tasi allaqachon bazada, ${fresh.length} tasi yangi nomzod.`,
   );
 
   let insertedCount = 0;
@@ -730,7 +1053,15 @@ async function main(): Promise<void> {
   for (const repo of fresh) {
     if (insertedCount >= config.maxRepos) break;
 
-    console.log(`\n→ ${repo.repoFullName} (${formatStars(repo.stars)} ⭐)`);
+    console.log(
+      `\n→ [${CHANNEL_LABELS[repo.channel]}] ${repo.repoFullName} (${formatStars(repo.stars)} ⭐)`,
+    );
+
+    const meta = await fetchRepoMeta(repo.repoFullName, config.githubToken);
+    if (meta && (meta.fork || meta.archived)) {
+      console.log("   Fork yoki arxivlangan repo, o'tkazib yuborildi.");
+      continue;
+    }
 
     const readme = await fetchReadme(repo.repoFullName, config.githubToken);
     if (!readme) {
@@ -766,6 +1097,9 @@ async function main(): Promise<void> {
 
   console.log(
     `\nYakunlandi: ${insertedCount} ta yangi repo qo'shildi (limit: ${config.maxRepos}).`,
+  );
+  console.log(
+    `Shartlar bo'yicha: kurator ${curator.length}, gigantlar ${bigTech.length}, yangi yulduzlar ${velocity.length}, trending ${trending.length}.`,
   );
 }
 

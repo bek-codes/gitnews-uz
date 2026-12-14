@@ -1,9 +1,10 @@
-name: Kunlik GitHub yangiliklari
+name: Aqlli GitHub radari
 
 on:
   schedule:
-    # Har kuni 04:00 UTC = 09:00 Toshkent (UTC+5)
-    - cron: "0 4 * * *"
+    # Har 6 soatda: 04:00, 10:00, 16:00, 22:00 UTC
+    # Toshkent vaqti (UTC+5) bilan 09:00, 15:00, 21:00, 03:00
+    - cron: "0 4,10,16,22 * * *"
   workflow_dispatch:
 
 permissions:
@@ -47,3 +48,4 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
           MAX_REPOS: ${{ vars.MAX_REPOS }}
+          GITHUB_CURATOR_USERNAME: ${{ vars.GITHUB_CURATOR_USERNAME || 'bek-codes' }}
