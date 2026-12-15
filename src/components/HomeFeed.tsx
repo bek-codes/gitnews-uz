@@ -615,7 +615,7 @@ function getFeedIntro(
   return {
     eyebrow: "Kunlik lenta",
     title: "Bugungi GitHub tanlovi",
-    subtitle: `AI bilan tayyorlangan ${total} ta loyiha${dateText}. Har biri o'zbek tilida sharhlangan.`,
+    subtitle: `${total} ta loyiha${dateText}.`,
   };
 }
 
