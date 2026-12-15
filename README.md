@@ -142,7 +142,7 @@ Sozlash uchun ixtiyoriy o'zgaruvchilar:
 
 ## 6. GitHub Actions
 
-`.github/workflows/daily-fetch.yml` har 6 soatda (**09:07, 15:07, 21:07, 03:07 Toshkent**) ishga tushadi. Qo'lda ham ishga tushirish mumkin: **Actions → Kunlik GitHub yangiliklari → Run workflow**.
+`.github/workflows/daily-fetch.yml` har 6 soatda (**08:13, 14:13, 20:13, 02:13 Toshkent**) ishga tushadi. Qo'lda ham ishga tushirish mumkin: **Actions → Kunlik GitHub yangiliklari → Run workflow**.
 
 Repozitoriy sozlamalarida **Settings → Secrets and variables → Actions** bo'limiga quyidagi **Secrets** qo'shing:
 

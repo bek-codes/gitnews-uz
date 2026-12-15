@@ -841,6 +841,40 @@ function parseAiSummary(raw: string): AiSummary {
   };
 }
 
+function isTransientAiError(error: unknown): boolean {
+  const message = errorMessage(error);
+  return (
+    /API (429|500|502|503|504)\b/.test(message) ||
+    /timeout|aborted|fetch failed|ETIMEDOUT|ECONNRESET|network/i.test(message)
+  );
+}
+
+async function retryTransient<T>(
+  label: string,
+  run: () => Promise<T>,
+  attempts = 3,
+): Promise<T> {
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await run();
+    } catch (error) {
+      lastError = error;
+      if (attempt === attempts || !isTransientAiError(error)) {
+        throw error;
+      }
+      const delayMs = attempt * 4000;
+      console.warn(
+        `   ${label} vaqtincha xato, ${delayMs / 1000}s dan keyin qayta urinamiz: ${errorMessage(error)}`,
+      );
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("Noma'lum xato");
+}
+
 async function summarizeRepo(
   repo: CandidateRepo,
   readme: string,
@@ -849,18 +883,20 @@ async function summarizeRepo(
   const prompt = buildPrompt(repo, readme);
   const failures: string[] = [];
 
-  if (config.geminiKey) {
+  const geminiKey = config.geminiKey;
+  if (geminiKey) {
     try {
-      return await callGemini(prompt, config.geminiKey);
+      return await retryTransient("Gemini", () => callGemini(prompt, geminiKey));
     } catch (error) {
       failures.push(`Gemini: ${errorMessage(error)}`);
       console.warn(`   Gemini xatoligi: ${errorMessage(error)}`);
     }
   }
 
-  if (config.openAiKey) {
+  const openAiKey = config.openAiKey;
+  if (openAiKey) {
     try {
-      return await callOpenAi(prompt, config.openAiKey);
+      return await retryTransient("OpenAI", () => callOpenAi(prompt, openAiKey));
     } catch (error) {
       failures.push(`OpenAI: ${errorMessage(error)}`);
       console.warn(`   OpenAI xatoligi: ${errorMessage(error)}`);
