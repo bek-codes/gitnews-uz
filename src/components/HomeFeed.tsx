@@ -106,6 +106,39 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
     };
   }, []);
 
+  // Ma'lumot eskirgan bo'lsa (oxirgi yangi loyihadan 7 soat o'tgan bo'lsa),
+  // serverdan yangilanishni avtomatik so'raymiz.
+  useEffect(() => {
+    if (isDemo || initialRepos.length === 0) return;
+
+    const latest = initialRepos.reduce((max, repo) => {
+      const time = Date.parse(repo.created_at);
+      return Number.isFinite(time) && time > max ? time : max;
+    }, 0);
+
+    if (latest === 0) return;
+
+    const STALE_MS = 7 * 60 * 60 * 1000;
+    const REQUEST_COOLDOWN_MS = 2 * 60 * 60 * 1000;
+    const STORAGE_KEY = "gy-refresh-requested-at";
+
+    if (Date.now() - latest < STALE_MS) return;
+
+    try {
+      const lastAsked = Number(window.localStorage.getItem(STORAGE_KEY) ?? "0");
+      if (Number.isFinite(lastAsked) && Date.now() - lastAsked < REQUEST_COOLDOWN_MS) {
+        return;
+      }
+      window.localStorage.setItem(STORAGE_KEY, String(Date.now()));
+    } catch {
+      // localStorage bo'lmasa ham davom etamiz.
+    }
+
+    fetch("/api/refresh", { method: "POST" }).catch(() => {
+      // Keyingi tashrifda qayta urinamiz.
+    });
+  }, [isDemo, initialRepos]);
+
   const handleRequireAuth = useCallback(() => setAuthOpen(true), []);
   const handleCloseAuth = useCallback(() => setAuthOpen(false), []);
 
