@@ -42,7 +42,7 @@ export function TrustBar() {
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1.5">
               <span className="size-1 rounded-full bg-accent" />
-              Har kuni 09:00 (Toshkent)
+              Har 6 soatda (Toshkent)
             </span>
           </p>
         </div>

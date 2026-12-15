@@ -37,7 +37,7 @@ Har bir kartochkada **«GitHub’da ochish ↗»** tugmasi bor — u to'g'ridan-
 | Stil | Tailwind CSS 4 |
 | Ma'lumotlar bazasi | Supabase (PostgreSQL + RLS) |
 | AI | Google Gemini (`gemini-3.5-flash-lite`) yoki OpenAI (zaxira) |
-| Avtomatlashtirish | `tsx` skript + GitHub Actions (cron `0 4 * * *`) |
+| Avtomatlashtirish | `tsx` skript + GitHub Actions (cron `7 4,10,16,22 * * *`) |
 | PWA | Web App Manifest, service worker, PNG ikonkalar |
 
 ## Loyiha tuzilishi
@@ -142,7 +142,7 @@ Sozlash uchun ixtiyoriy o'zgaruvchilar:
 
 ## 6. GitHub Actions
 
-`.github/workflows/daily-fetch.yml` har kuni **04:00 UTC (09:00 Toshkent)** da ishga tushadi. Qo'lda ham ishga tushirish mumkin: **Actions → Kunlik GitHub yangiliklari → Run workflow**.
+`.github/workflows/daily-fetch.yml` har 6 soatda (**09:07, 15:07, 21:07, 03:07 Toshkent**) ishga tushadi. Qo'lda ham ishga tushirish mumkin: **Actions → Kunlik GitHub yangiliklari → Run workflow**.
 
 Repozitoriy sozlamalarida **Settings → Secrets and variables → Actions** bo'limiga quyidagi **Secrets** qo'shing:
 

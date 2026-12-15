@@ -11,7 +11,7 @@ interface AboutSectionProps {
 }
 
 const STATS = [
-  { value: "09:00", label: "Har kuni yangilanish (Toshkent)" },
+  { value: "6 soat", label: "Har 6 soatda yangilanish (Toshkent)" },
   { value: "15–20", label: "Eng qiziqarli loyiha" },
   { value: "100%", label: "O'zbek tilida sharh" },
 ];

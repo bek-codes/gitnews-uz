@@ -2,9 +2,9 @@ name: Aqlli GitHub radari
 
 on:
   schedule:
-    # Har 6 soatda: 04:00, 10:00, 16:00, 22:00 UTC
-    # Toshkent vaqti (UTC+5) bilan 09:00, 15:00, 21:00, 03:00
-    - cron: "0 4,10,16,22 * * *"
+    # Har 6 soatda, soat boshidan 7 daqiqa keyin (GitHub yuklamasi past bo'lsin).
+    # UTC: 04:07, 10:07, 16:07, 22:07 — Toshkent vaqti bilan 09:07, 15:07, 21:07, 03:07.
+    - cron: "7 4,10,16,22 * * *"
   workflow_dispatch:
 
 permissions:
