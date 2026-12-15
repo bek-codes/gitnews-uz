@@ -150,7 +150,7 @@ function readConfig(): Config {
   const maxRepos =
     Number.isFinite(parsedMax) && parsedMax > 0
       ? Math.min(20, Math.max(1, parsedMax))
-      : 8;
+      : 20;
 
   const curatorUsername =
     process.env.GITHUB_CURATOR_USERNAME?.trim() || DEFAULT_CURATOR_USERNAME;
