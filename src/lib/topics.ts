@@ -61,7 +61,7 @@ export function matchesTopic(repo: Repo, topic: TopicId): boolean {
       return (
         hasTag(tags, "ai", "llm", "agent", "ai-agent", "generative-ai") ||
         contains(tags, "llm", "agent", "gpt", "gemini", "machine-learning") ||
-        /(^|[-_])(ai|llm|agent|gpt)([-_]|$)/.test(name)
+        /(^|[-_/])(ai|llm|agent|gpt)([-_/]|$)/.test(name)
       );
     case "kiberxavfsizlik":
       return (

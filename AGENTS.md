@@ -16,7 +16,7 @@
 1. **Language Rule:** ALL user-facing UI text, navigation, buttons, filters, empty states, error messages, toasts, and AI summaries MUST be in clean, natural Uzbek (Latin script). No English UI strings (technical names such as GitHub or repo names are fine).
 2. **UX Rule:** Every project card MUST feature a prominent primary button **"GitHub’da ochish ↗"** that opens the repository's `github_url` in a new tab. Mobile-first responsive design (bottom navigation on mobile, clean feed grid on desktop similar to daily.dev) with a Dark/Light theme toggle. **Dark theme is the default.**
 3. **Security:** NEVER hardcode API keys or secrets. Local development uses `.env.local`; `.env.example` must stay accurate. Only the `NEXT_PUBLIC_*` anon key may reach the browser. `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `TELEGRAM_BOT_TOKEN` are server/CI-only.
-4. **Resilience:** The app MUST build and run even when Supabase env vars are missing. `src/lib/supabase.ts` + data helpers must gracefully fall back to four realistic Uzbek demo repository cards (real public GitHub URLs) and the UI must show a subtle, dismissible Uzbek notice that demo data is displayed until Supabase is connected.
+4. **Resilience:** The app MUST build and run even when Supabase env vars are missing. `src/lib/supabase.ts` + data helpers must gracefully fall back to realistic Uzbek demo repository cards (20 real public GitHub URLs in `src/lib/demo-repos.ts`) and the UI must show a subtle, dismissible Uzbek notice that demo data is displayed until Supabase is connected.
 5. **PWA:** `src/app/manifest.ts` supplies the Uzbek app identity; icons live in `public/icons/`; the app is installable and works standalone. Keep the codebase Capacitor-ready: no server-only dependencies inside client components; clean separation between UI, data access (`src/lib`), and API/automation (`scripts/`, `supabase/`).
 6. **Type safety:** `strict` TypeScript, no `any`, no unsafe casts of API responses. Validate external data (LLM JSON, GitHub API) with narrow runtime guards.
 7. **Duplicates:** The daily collector must never insert a repo that already exists in the `repos` table.
@@ -37,7 +37,8 @@ public/icons/     PWA icons (192, 512)
 
 - `npm run dev` — local dev server.
 - `npm run lint` — ESLint.
-- `npx tsc --noEmit` — typecheck (covers `src/` and `scripts/`).
+- `npm test` — unit tests (`node:test` via `tsx`).
+- `npx tsc --noEmit` — typecheck (covers `src/`, `scripts/` and `tests/`).
 - `npm run build` — production build (must pass).
 - `npm run fetch:trending` — run the daily collector locally (requires env).
 

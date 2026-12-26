@@ -5,8 +5,10 @@ import { useAuth } from "@/lib/auth";
 import { addBookmark, loadBookmarkedRepos, removeBookmark } from "@/lib/bookmarks";
 import { useCommentCounts } from "@/lib/comments";
 import { formatUzDate } from "@/lib/format";
+import { DEFAULT_FEED_PAGE_SIZE } from "@/lib/pagination";
 import { markRepoRead, useReadingState } from "@/lib/reading-store";
 import { toggleUpvote, useUpvotedRepos } from "@/lib/reactions-store";
+import { parseRepoFeedPage } from "@/lib/repo-guard";
 import {
   getSavedRepos,
   updateSavedRepos,
@@ -38,6 +40,8 @@ import {
 interface HomeFeedProps {
   initialRepos: Repo[];
   isDemo: boolean;
+  initialTotal: number;
+  initialHasMore: boolean;
 }
 
 interface ToastState {
@@ -78,7 +82,16 @@ async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
+export function HomeFeed({
+  initialRepos,
+  isDemo,
+  initialTotal,
+  initialHasMore,
+}: HomeFeedProps) {
+  const [feedRepos, setFeedRepos] = useState<Repo[]>(initialRepos);
+  const [totalRepos, setTotalRepos] = useState(initialTotal);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>("lenta");
   const [activeTopic, setActiveTopic] = useState<TopicId>("siz-uchun");
   const [activeTag, setActiveTag] = useState<string | null>(null);
@@ -164,7 +177,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
   );
 
   const isFeedTab = FEED_TABS.includes(activeTab);
-  const baseFeed = activeTab === "saqlanganlar" ? savedRepos : initialRepos;
+  const baseFeed = activeTab === "saqlanganlar" ? savedRepos : feedRepos;
 
   const feedSource = useMemo(
     () =>
@@ -230,7 +243,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
 
   const listRepos = heroRepo ? displayedRepos.slice(1) : displayedRepos;
 
-  const latestDate = initialRepos[0]?.trending_date;
+  const latestDate = feedRepos[0]?.trending_date;
 
   const handleTabChange = useCallback((tab: TabId) => {
     setActiveTab(tab);
@@ -377,7 +390,7 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
 
     let active = true;
 
-    loadBookmarkedRepos(initialRepos).then((remote) => {
+    loadBookmarkedRepos(feedRepos).then((remote) => {
       if (!active || !remote) return;
 
       const merged = new Map<string, Repo>();
@@ -390,13 +403,41 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
     return () => {
       active = false;
     };
-  }, [auth.ready, currentUserId, initialRepos]);
+  }, [auth.ready, currentUserId, feedRepos]);
 
   const handleCloseReader = useCallback(() => setReaderRepo(null), []);
 
   const handleDismissDemoNotice = useCallback(() => {
     setShowDemoNotice(false);
   }, []);
+
+  const handleLoadMore = useCallback(async () => {
+    if (loadingMore || !hasMore || isDemo) return;
+
+    setLoadingMore(true);
+
+    try {
+      const response = await fetch(
+        `/api/repos?offset=${feedRepos.length}&limit=${DEFAULT_FEED_PAGE_SIZE}`,
+      );
+      if (!response.ok) throw new Error("request_failed");
+
+      const payload = parseRepoFeedPage(await response.json());
+      if (!payload || payload.isDemo) throw new Error("invalid_response");
+
+      setFeedRepos((current) => {
+        const seen = new Set(current.map((repo) => repo.id));
+        const fresh = payload.repos.filter((repo) => !seen.has(repo.id));
+        return fresh.length > 0 ? [...current, ...fresh] : current;
+      });
+      setTotalRepos(payload.total);
+      setHasMore(payload.hasMore);
+    } catch {
+      showToast("Yana loyihalarni yuklab bo'lmadi. Keyinroq qayta urinib ko'ring.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [feedRepos.length, hasMore, isDemo, loadingMore, showToast]);
 
   const resetFilters = useCallback(() => {
     setActiveTopic("siz-uchun");
@@ -411,12 +452,21 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
         : "feed"
       : "filter";
 
-  const intro = getFeedIntro(activeTab, initialRepos.length, latestDate);
+  const intro = getFeedIntro(activeTab, totalRepos, latestDate);
 
   const similarRepos = useMemo(
-    () => (readerRepo ? pickSimilarRepos(readerRepo, initialRepos) : []),
-    [readerRepo, initialRepos],
+    () => (readerRepo ? pickSimilarRepos(readerRepo, feedRepos) : []),
+    [readerRepo, feedRepos],
   );
+
+  const isCollectionTab =
+    !isFeedTab || activeTab === "saqlanganlar" || isDemo;
+  const hasFiltersOrSearch =
+    activeTopic !== "siz-uchun" ||
+    activeTag !== null ||
+    normalizedQuery.length > 0;
+  const canLoadMore = !isCollectionTab && hasMore && !hasFiltersOrSearch;
+  const showFilteredHint = !isCollectionTab && hasMore && hasFiltersOrSearch;
 
   return (
     <div className="min-h-dvh">
@@ -567,6 +617,26 @@ export function HomeFeed({ initialRepos, isDemo }: HomeFeedProps) {
                         );
                       })}
                     </div>
+                  )}
+
+                  {canLoadMore && (
+                    <div className="mt-6 flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => void handleLoadMore()}
+                        disabled={loadingMore}
+                        className="inline-flex items-center gap-2 rounded-xl border border-white/[0.1] bg-surface px-5 py-2.5 text-xs font-semibold text-ink transition hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60 disabled:cursor-wait disabled:opacity-60"
+                      >
+                        {loadingMore ? "Yuklanmoqda..." : "Ko'proq yuklash"}
+                      </button>
+                    </div>
+                  )}
+
+                  {showFilteredHint && (
+                    <p className="mt-5 text-center text-[11px] leading-relaxed text-muted">
+                      Filtr va qidiruv yuklangan loyihalar orasida ishlaydi.
+                      Barchasini ko&apos;rish uchun filtrlarni tozalang.
+                    </p>
                   )}
                 </>
               )}

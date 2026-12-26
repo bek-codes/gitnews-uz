@@ -49,3 +49,18 @@ jobs:
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
           MAX_REPOS: ${{ vars.MAX_REPOS }}
           GITHUB_CURATOR_USERNAME: ${{ vars.GITHUB_CURATOR_USERNAME || 'bek-codes' }}
+
+      - name: Xatolik haqida Telegramga xabar berish
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHANNEL_ID" ]; then
+            echo "Telegram sozlanmagan — xabar yuborilmadi."
+            exit 0
+          fi
+          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHANNEL_ID}" \
+            --data-urlencode "text=⚠️ GitHub Yangiliklari: kunlik yig'ish ishlamadi. Tafsilot: ${RUN_URL}" > /dev/null

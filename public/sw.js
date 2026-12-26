@@ -3,7 +3,7 @@
  * stale-while-revalidate strategiyasi ishlatiladi.
  */
 
-const CACHE_NAME = "gy-pwa-v1";
+const CACHE_NAME = "gy-pwa-v2";
 const PRECACHE_URLS = [
   "/",
   "/manifest.webmanifest",

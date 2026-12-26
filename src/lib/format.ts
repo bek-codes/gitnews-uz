@@ -70,7 +70,7 @@ function trimZero(value: number): string {
 
 /** "#AI" yoki "ai" -> "AI" (teg sifatida). */
 export function normalizeTag(tag: string): string {
-  return tag.replace(/^#+/, "").trim();
+  return tag.trim().replace(/^#+/, "").trim();
 }
 
 /** Bugungi sana "YYYY-MM-DD" ko'rinishida (UTC). */
