@@ -45,7 +45,7 @@ Har bir kartochkada **«GitHub’da ochish ↗»** tugmasi bor — u to'g'ridan-
 ## Loyiha tuzilishi
 
 ```text
-src/app/                 Layout, bosh sahifa, manifest, global CSS
+src/app/                 Layout, bosh sahifa, manifest, robots.txt, sitemap.xml, global CSS
 src/app/api/             refresh, repos (sahifalash), health endpoint'lari
 src/components/          Sidebar, top bar, hero va boy kartochkalar, trust bar, sozlamalar
 src/lib/                 Supabase klienti, ma'lumot qatlami, demo ma'lumotlar, API yordamchilari
