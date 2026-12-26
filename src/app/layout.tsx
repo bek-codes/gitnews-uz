@@ -9,10 +9,25 @@ const APP_DESCRIPTION =
 
 const themeScript = `(function(){try{var stored=localStorage.getItem("gy-theme");var dark=stored!=="light";var root=document.documentElement;root.classList.toggle("dark",dark);root.style.colorScheme=dark?"dark":"light";}catch(e){document.documentElement.classList.add("dark");}})();`;
 
+/**
+ * Sayt manzilini aniqlaydi: NEXT_PUBLIC_SITE_URL → Vercel'ning tizim
+ * o'zgaruvchilari → lokal standart. Shu tufayli Open Graph havolalari
+ * Vercel'da qo'shimcha sozlashsiz ham to'g'ri domenni oladi.
+ */
+function resolveSiteUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) return configured;
+
+  const vercel =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() ||
+    process.env.VERCEL_URL?.trim();
+  if (vercel) return `https://${vercel.replace(/^https?:\/\//, "")}`;
+
+  return "http://localhost:3000";
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000",
-  ),
+  metadataBase: new URL(resolveSiteUrl()),
   title: {
     default: `${APP_NAME} — har kuni o'zbek tilida`,
     template: `%s — ${APP_NAME}`,
@@ -51,6 +66,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "uz_UZ",
+    url: "/",
     siteName: APP_NAME,
     title: `${APP_NAME} — har kuni o'zbek tilida`,
     description: APP_DESCRIPTION,
