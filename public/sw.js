@@ -45,7 +45,9 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      // Brauzer HTTP keshini chetlab o'tamiz: onlayn tashrifda sahifa har doim yangi bo'ladi,
+      // oflayn bo'lsa quyidagi catch keshdan ko'rsatadi.
+      fetch(request, { cache: "no-store" })
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();

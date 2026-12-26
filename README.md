@@ -185,7 +185,7 @@ Ixtiyoriy **Variables**: `MAX_REPOS`, `GEMINI_MODEL`, `OPENAI_MODEL`, `GITHUB_CU
 
 > `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY` va AI kalitlarini Vercel'ga qo'shish **shart emas** — ular faqat GitHub Actions'da ishlatiladi. Bu xavfsizlikni oshiradi.
 
-Lenta ma'lumotlari har 15 daqiqada (ISR) yangilanadi. `vercel.json` dagi Cron kuniga bir marta (`0 4 * * *`, UTC) `/api/refresh`ni chaqiradi; qo'shimcha ravishda sayt ma'lumot 7 soatdan eskirsa, brauzerdan `/api/refresh`ni o'zi so'raydi. Yangi AI postlari paydo bo'lishi uchun Actions ishi tugashini kutish kifoya.
+Bosh sahifa har bir tashrifda serverda yangidan render qilinadi (`dynamic = "force-dynamic"`), shuning uchun kam tashrif bo'lsa ham birinchi tashrifchi eski keshni ko'rmaydi. `vercel.json` dagi Cron kuniga bir marta (`0 4 * * *`, UTC) `/api/refresh`ni chaqiradi; qo'shimcha ravishda sayt ma'lumot 7 soatdan eskirsa, brauzerdan `/api/refresh`ni o'zi so'raydi. Yangi AI postlari paydo bo'lishi uchun Actions ishi tugashini kutish kifoya.
 
 ### API endpoint'lar
 
